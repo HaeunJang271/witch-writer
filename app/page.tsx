@@ -22,9 +22,6 @@ export default function Home({ searchParams }: PageProps<"/">) {
           <h1 className="max-w-[17em] font-title leading-relaxed max-md:text-ash md:text-[2rem]">
             {SITE.intro}
           </h1>
-          <Link href="/write" className="btn btn-solid mt-6 md:mt-8">
-            글 남기기
-          </Link>
         </div>
         <TallVine flip className="hidden md:block" />
       </section>

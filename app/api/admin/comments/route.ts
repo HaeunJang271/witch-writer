@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   const limit = Math.min(Math.max(Math.trunc(given) || 50, 1), 900);
   const { data, error } = await supabase
     .from("comments")
-    .select("id, post_id, author_name, content, created_at, posts(title)")
+    .select("id, post_id, author_id, author_name, content, created_at, posts(title)")
     .order("created_at", { ascending: false })
     .order("id")
     .range(0, limit);

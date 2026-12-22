@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { BlockedNotice } from "@/components/BlockedNotice";
 import { VineLine } from "@/components/NouveauOrnaments";
 import { WriteForm } from "@/components/WriteForm";
+import { isBlocked } from "@/lib/blocks";
 import { getOwnPost } from "@/lib/own-posts";
 import { getProfile } from "@/lib/profile";
 import { getUser } from "@/lib/supabase-server";
@@ -34,5 +36,6 @@ async function Edit({ params }: Pick<Props, "params">) {
   if (!user) redirect(`/login?next=${encodeURIComponent(`/posts/${id}/edit`)}`);
   const post = await getOwnPost(user.id, id);
   if (!post) notFound();
+  if (await isBlocked(user.id)) return <BlockedNotice />;
   return <WriteForm key={post.id} profile={await getProfile(user)} post={post} />;
 }

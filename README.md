@@ -4,7 +4,7 @@
 
 ## 시작하기
 
-1. [Supabase](https://supabase.com)에서 프로젝트를 만들고, SQL Editor에서 `supabase/schema.sql`을 한 번 실행합니다. 예전 스키마를 이미 실행했다면 대신 `stage2.sql`, `stage3.sql`, `stage4.sql`, `stage5.sql`, `stage6.sql`을 순서대로 실행합니다 (여러 번 실행해도 안전합니다).
+1. [Supabase](https://supabase.com)에서 프로젝트를 만들고, SQL Editor에서 `supabase/schema.sql`을 한 번 실행합니다. 예전 스키마를 이미 실행했다면 대신 `stage2.sql`, `stage3.sql`, `stage4.sql`, `stage5.sql`, `stage6.sql`, `stage7.sql`을 순서대로 실행합니다 (여러 번 실행해도 안전합니다).
 2. `.env.local.example`을 `.env.local`로 복사하고 값을 채웁니다.
    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`: Supabase 프로젝트 설정의 API 항목
    - `ADMIN_SECRET`: 직접 정하는 긴 임의 문자열 (공백 없이 영문·숫자·기호)
@@ -39,6 +39,10 @@ Supabase 대시보드의 Authentication에서 설정합니다.
 
 댓글도 로그인해야 쓸 수 있고 바로 공개됩니다. 글과 댓글에는 프로필 닉네임이 나오고, 그 글을 쓴 사람의 댓글에는 `글쓴이` 표시가 붙습니다. 작성자는 글 화면에서 자기 댓글을 지우고, 운영자는 `/admin`의 댓글 탭에서 지웁니다.
 
+### 회원 차단
+
+`/admin`의 글이나 댓글 옆 `차단`을 누르면 그 회원은 글과 댓글을 쓰거나 고칠 수 없고, 이미지와 프로필도 바꿀 수 없습니다. 이미 올린 글과 댓글은 그대로 남으니 필요하면 따로 숨기거나 삭제합니다. 차단된 회원도 로그인해서 자기 글과 댓글을 지울 수는 있습니다. `차단` 탭에서 목록을 보고 해제합니다. 계정 단위라서 다른 이메일로 새로 가입하는 것까지 막지는 못합니다.
+
 ### 새 글 알림
 
 `/admin`에 들어가 `알림 켜기`를 누른 기기로 새 글 알림이 갑니다. 기기마다 따로 켭니다. 배포 주소는 https여야 합니다. iPhone과 iPad는 Safari로 `/admin`을 열고 공유 메뉴에서 홈 화면에 추가한 뒤, 그 앱에서 켭니다.
@@ -56,3 +60,5 @@ Supabase 대시보드의 Authentication에서 설정합니다.
 | `DELETE /api/admin` `{ "id": "..." }` | 글과 첨부 이미지, 댓글 삭제 |
 | `GET /api/admin/comments` | 최근 댓글 |
 | `DELETE /api/admin/comments` `{ "id": "..." }` | 댓글 삭제 |
+| `GET /api/admin/users` | 차단한 회원 목록 |
+| `PATCH /api/admin/users` `{ "id": "...", "blocked": true }` | 회원 차단 (`false`면 해제) |

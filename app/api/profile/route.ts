@@ -1,4 +1,5 @@
 import { fail, notConfigured, readJson } from "@/lib/api";
+import { refuseBlocked } from "@/lib/blocks";
 import { needLogin } from "@/lib/own-posts";
 import { getProfile } from "@/lib/profile";
 import { isLimited } from "@/lib/rate-limit";
@@ -23,6 +24,8 @@ export async function PATCH(request: Request) {
   if (!supabase) return notConfigured();
   const user = await getUser();
   if (!user) return needLogin();
+  const refused = await refuseBlocked(user.id);
+  if (refused) return refused;
 
   const body = await readJson(request);
   if (!body) return fail(400, "요청 형식이 올바르지 않습니다.");

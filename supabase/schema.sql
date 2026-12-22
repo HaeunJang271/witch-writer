@@ -54,6 +54,7 @@ CREATE TABLE profiles (
   bio TEXT,
   sns_link TEXT,
   role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
+  blocked_at TIMESTAMPTZ, -- 운영자가 차단한 시각. 차단하지 않았으면 NULL.
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -63,7 +64,7 @@ CREATE POLICY "Users can update own profile" ON profiles FOR UPDATE USING (auth.
 CREATE POLICY "Users can insert own profile" ON profiles FOR INSERT WITH CHECK (auth.uid() = id);
 
 -- 정책만으로는 누구나 자기 role을 'admin'으로 바꾸거나 서버 검증 없이 값을 넣을 수 있습니다.
--- 그래서 공개 역할에는 role을 뺀 컬럼의 SELECT만 주고, 쓰기는 서버(service_role)만 합니다.
+-- 그래서 공개 역할에는 role과 blocked_at을 뺀 컬럼의 SELECT만 주고, 쓰기는 서버(service_role)만 합니다.
 REVOKE ALL ON profiles FROM PUBLIC, anon, authenticated;
 GRANT SELECT (id, nickname, bio, sns_link, created_at) ON profiles TO anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON profiles TO service_role;

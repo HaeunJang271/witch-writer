@@ -16,14 +16,16 @@ export async function requestDelete(path: string) {
   throw new Error(result?.error ?? "삭제하지 못했습니다. 다시 시도해 주세요.");
 }
 
-/** 삭제 확인 모달. remove가 던진 오류 문구를 그대로 보여 준다. */
+/** 삭제·차단 확인 모달. action은 버튼 이름이고, remove가 던진 오류 문구를 그대로 보여 준다. */
 export function ConfirmDelete({
   title,
+  action = "삭제",
   children,
   remove,
   onClose,
 }: {
   title: string;
+  action?: string;
   children: ReactNode;
   remove: () => Promise<void>;
   onClose: () => void;
@@ -38,7 +40,7 @@ export function ConfirmDelete({
       await remove();
       onClose();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "삭제하지 못했습니다.");
+      setError(cause instanceof Error ? cause.message : `${action}하지 못했습니다.`);
       setSending(false);
     }
   }
@@ -59,7 +61,7 @@ export function ConfirmDelete({
           disabled={sending}
           className="btn border-oxblood bg-oxblood px-3 text-alabaster hover:bg-ink"
         >
-          {sending ? "삭제하는 중" : "삭제"}
+          {sending ? `${action}하는 중` : action}
         </button>
       </div>
     </ModalCard>

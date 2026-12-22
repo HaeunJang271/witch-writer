@@ -1,4 +1,5 @@
 import { fail, readJson } from "@/lib/api";
+import { refuseBlocked } from "@/lib/blocks";
 import { removeUnusedImages } from "@/lib/image-cleanup";
 import { openOwnPost } from "@/lib/own-posts";
 import { getProfile } from "@/lib/profile";
@@ -19,6 +20,9 @@ export async function PATCH(request: Request, { params }: Context) {
   const opened = await openOwnPost((await params).id);
   if (!opened.ok) return opened.response;
   const { supabase, user, post } = opened;
+  // 지우는 일은 막지 않는다. 자기 글은 언제든 내릴 수 있어야 한다.
+  const refused = await refuseBlocked(user.id);
+  if (refused) return refused;
 
   const body = await readJson(request);
   if (!body) return fail(400, "요청 형식이 올바르지 않습니다.");

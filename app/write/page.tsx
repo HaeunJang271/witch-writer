@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { BlockedNotice } from "@/components/BlockedNotice";
 import { VineLine } from "@/components/NouveauOrnaments";
 import { WriteForm } from "@/components/WriteForm";
+import { isBlocked } from "@/lib/blocks";
 import { getProfile } from "@/lib/profile";
 import { getUser } from "@/lib/supabase-server";
 
@@ -25,5 +27,6 @@ export default function WritePage() {
 async function Write() {
   const user = await getUser();
   if (!user) redirect("/login?next=/write");
+  if (await isBlocked(user.id)) return <BlockedNotice />;
   return <WriteForm profile={await getProfile(user)} />;
 }

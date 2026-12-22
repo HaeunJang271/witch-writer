@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { fail, notConfigured } from "@/lib/api";
+import { refuseBlocked } from "@/lib/blocks";
 import { IMAGE_BUCKET, IMAGE_TYPES, MAX_IMAGE_BYTES } from "@/lib/images";
 import { needLogin } from "@/lib/own-posts";
 import { isLimited } from "@/lib/rate-limit";
@@ -27,6 +28,8 @@ export async function POST(request: Request) {
 
   const user = await getUser();
   if (!user) return needLogin();
+  const refused = await refuseBlocked(user.id);
+  if (refused) return refused;
 
   if (isLimited(`upload:${user.id}`, 20, 60_000))
     return fail(429, "이미지를 너무 자주 올리고 있습니다. 잠시 후 다시 시도해 주세요.");

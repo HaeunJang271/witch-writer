@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { MyPosts } from "@/components/MyPosts";
 import { VineLine } from "@/components/NouveauOrnaments";
 import { ProfileForm } from "@/components/ProfileForm";
+import { isBlocked } from "@/lib/blocks";
 import { getOwnPosts } from "@/lib/own-posts";
 import { getProfile } from "@/lib/profile";
 import { getUser } from "@/lib/supabase-server";
@@ -32,10 +33,11 @@ export default function MyPage({ searchParams }: Props) {
 async function Library({ searchParams }: Pick<Props, "searchParams">) {
   const user = await getUser();
   if (!user) redirect("/login?next=/mypage");
-  const [{ saved }, profile, posts] = await Promise.all([
+  const [{ saved }, profile, posts, blocked] = await Promise.all([
     searchParams,
     getProfile(user),
     getOwnPosts(user.id),
+    isBlocked(user.id),
   ]);
 
   return (
@@ -43,6 +45,11 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
       {saved === "1" && (
         <p role="status" className="mb-10 border-y border-silver py-4 text-center">
           고친 글을 저장했습니다. 운영자가 숨긴 글이라 아직 공개되지 않습니다.
+        </p>
+      )}
+      {blocked && (
+        <p role="status" className="mb-10 border-y border-silver py-4 text-center">
+          운영자가 이용을 제한해 글과 댓글을 쓰거나 고칠 수 없습니다. 이미 쓴 글은 지울 수 있습니다.
         </p>
       )}
       <section aria-labelledby="posts-heading">
@@ -56,7 +63,11 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
           프로필
         </h2>
         <p className="mt-1 mb-6 text-sm text-ash">{user.email}</p>
-        <ProfileForm profile={profile} />
+        {blocked ? (
+          <p className="text-ash">이용이 제한된 동안에는 프로필을 고칠 수 없습니다.</p>
+        ) : (
+          <ProfileForm profile={profile} />
+        )}
       </section>
     </>
   );

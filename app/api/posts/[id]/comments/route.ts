@@ -1,4 +1,5 @@
 import { fail, notConfigured, readJson } from "@/lib/api";
+import { refuseBlocked } from "@/lib/blocks";
 import { needLogin } from "@/lib/own-posts";
 import { getProfile } from "@/lib/profile";
 import { notifyComment } from "@/lib/push";
@@ -16,6 +17,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!supabase) return notConfigured();
   const user = await getUser();
   if (!user) return needLogin();
+  const refused = await refuseBlocked(user.id);
+  if (refused) return refused;
 
   const checked = validateComment((await readJson(request))?.content);
   if (!checked.ok) return fail(400, checked.error);

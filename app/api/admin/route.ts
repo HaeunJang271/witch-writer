@@ -37,7 +37,7 @@ export async function GET(request: Request) {
   const [list, pending] = await Promise.all([
     supabase
       .from("posts")
-      .select(`${PUBLIC_COLUMNS}, status, edited_at`)
+      .select(`${PUBLIC_COLUMNS}, status, edited_at, author_id`)
       .eq("status", status)
       .order("created_at", { ascending: false })
       .order("id")

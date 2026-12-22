@@ -4,7 +4,8 @@ import { ChevronDown, ExternalLink } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AdminError, adminFetch, saveSecret } from "@/lib/admin-client";
 import { formatDate } from "@/lib/format";
-import type { AdminPost, PostStatus } from "@/lib/types";
+import type { AdminPost, BlockedUser, PostStatus } from "@/lib/types";
+import { AdminBlocks, BlockButton, BlockDialog, type BlockTarget } from "./AdminBlocks";
 import { AdminComments } from "./AdminComments";
 import { AdminGate } from "./AdminGate";
 import { ModalCard } from "./Modal";
@@ -27,7 +28,7 @@ export function AdminBoard() {
 
 function Board({ secret }: { secret: string }) {
   const [status, setStatus] = useState<PostStatus>("approved");
-  const [comments, setComments] = useState(false);
+  const [view, setView] = useState<"posts" | "comments" | "blocks">("posts");
   const [limit, setLimit] = useState(PAGE);
   const [reload, setReload] = useState(0);
   const [listing, setListing] = useState<Listing | null>(null);
@@ -36,6 +37,11 @@ function Board({ secret }: { secret: string }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<AdminPost | null>(null);
+  const [blockedUsers, setBlockedUsers] = useState<BlockedUser[] | null>(null);
+  const [blockReload, setBlockReload] = useState(0);
+  const [blockError, setBlockError] = useState("");
+  const [blocking, setBlocking] = useState<BlockTarget | null>(null);
+  const blockedIds = new Set(blockedUsers?.map((user) => user.id));
 
   const report = (cause: unknown) => {
     if (cause instanceof AdminError && cause.status === 401) saveSecret(null);
@@ -55,6 +61,24 @@ function Board({ secret }: { secret: string }) {
       current = false;
     };
   }, [secret, status, limit, reload]);
+
+  useEffect(() => {
+    let current = true;
+    adminFetch<{ users: BlockedUser[] }>(secret, { path: "/users" })
+      .then(({ users }) => {
+        if (!current) return;
+        setBlockedUsers(users);
+        setBlockError("");
+      })
+      .catch((cause) => {
+        if (!current) return;
+        if (cause instanceof AdminError && cause.status === 401) saveSecret(null);
+        setBlockError(cause instanceof AdminError ? cause.message : "처리하지 못했습니다.");
+      });
+    return () => {
+      current = false;
+    };
+  }, [secret, blockReload]);
 
   async function act(post: AdminPost, done: string, request: { method: string; body: object }) {
     setBusy(post.id);
@@ -89,7 +113,7 @@ function Board({ secret }: { secret: string }) {
     });
 
   const tab = TABS.find((t) => t.status === status)!;
-  const shown = !comments && listing?.status === status ? listing : null;
+  const shown = view === "posts" && listing?.status === status ? listing : null;
   const tabStyle = (active: boolean) =>
     `min-h-11 min-w-11 text-[0.9375rem] transition-colors ${
       active
@@ -102,21 +126,21 @@ function Board({ secret }: { secret: string }) {
     <>
       <PushToggle secret={secret} />
       <div className="flex flex-wrap items-center justify-between gap-x-6 border-y border-silver py-1.5">
-        <div role="group" aria-label="관리할 내용" className="flex gap-6">
+        <div role="group" aria-label="관리할 내용" className="flex gap-3 sm:gap-6">
           {TABS.map(({ status: value, label }) => (
             <button
               key={value}
               type="button"
-              aria-pressed={!comments && value === status}
+              aria-pressed={view === "posts" && value === status}
               onClick={() => {
-                setComments(false);
+                setView("posts");
                 setStatus(value);
                 setLimit(PAGE);
                 setMessage("");
                 setOpened(null);
                 setReload((n) => n + 1);
               }}
-              className={tabStyle(!comments && value === status)}
+              className={tabStyle(view === "posts" && value === status)}
             >
               {label}
               {value === "pending" && pendingCount !== null && (
@@ -126,11 +150,26 @@ function Board({ secret }: { secret: string }) {
           ))}
           <button
             type="button"
-            aria-pressed={comments}
-            onClick={() => setComments(true)}
-            className={tabStyle(comments)}
+            aria-pressed={view === "comments"}
+            onClick={() => {
+              setView("comments");
+              setMessage("");
+            }}
+            className={tabStyle(view === "comments")}
           >
             댓글
+          </button>
+          <button
+            type="button"
+            aria-pressed={view === "blocks"}
+            onClick={() => {
+              setView("blocks");
+              setMessage("");
+              setBlockReload((n) => n + 1);
+            }}
+            className={tabStyle(view === "blocks")}
+          >
+            차단
           </button>
         </div>
         <button
@@ -142,9 +181,22 @@ function Board({ secret }: { secret: string }) {
         </button>
       </div>
 
-      {comments ? (
-        <AdminComments secret={secret} />
-      ) : (
+      {view === "comments" && (
+        <AdminComments
+          secret={secret}
+          blockedIds={blockedIds}
+          notice={message}
+          onBlock={setBlocking}
+        />
+      )}
+      {view === "blocks" && (
+        <AdminBlocks
+          users={blockedUsers}
+          message={blockError || message}
+          onSelect={setBlocking}
+        />
+      )}
+      {view === "posts" && (
         <p role="status" className="min-h-14 py-3.5 text-[0.9375rem] text-ash">
           {message || (shown ? "" : "글을 불러오는 중입니다.")}
         </p>
@@ -183,6 +235,9 @@ function Board({ secret }: { secret: string }) {
                   </h2>
                   <p className="mt-1.5 flex flex-wrap gap-x-4 text-sm text-ash">
                     <span className="text-ink">{post.author_name}</span>
+                    {post.author_id && blockedIds.has(post.author_id) && (
+                      <span className="text-oxblood">차단한 회원</span>
+                    )}
                     <span>{post.category}</span>
                     <time dateTime={post.created_at}>{formatDate(post.created_at)}</time>
                     {post.image_urls && post.image_urls.length > 0 && (
@@ -191,7 +246,7 @@ function Board({ secret }: { secret: string }) {
                     {post.edited_at && <span>작성자가 고침</span>}
                   </p>
                 </div>
-                <div className="flex shrink-0 gap-2 max-md:*:flex-1">
+                <div className="flex shrink-0 flex-wrap gap-2 max-md:*:flex-auto">
                   {/* 숨긴 글은 공개 주소가 막혀 있다. 제목을 눌러 이 자리에서 본다. */}
                   {status === "approved" && (
                     <a
@@ -214,6 +269,14 @@ function Board({ secret }: { secret: string }) {
                   >
                     {status === "pending" ? "공개" : "숨김"}
                   </button>
+                  <BlockButton
+                    authorId={post.author_id}
+                    name={post.author_name}
+                    blockedIds={blockedIds}
+                    disabled={busy !== null}
+                    onBlock={setBlocking}
+                    className={`${button} btn-line`}
+                  />
                   <button
                     type="button"
                     disabled={busy !== null}
@@ -238,6 +301,20 @@ function Board({ secret }: { secret: string }) {
             글 더 보기
           </button>
         </div>
+      )}
+
+      {blocking && (
+        <BlockDialog
+          secret={secret}
+          target={blocking}
+          onClose={() => setBlocking(null)}
+          onDone={() => {
+            setMessage(
+              `‘${blocking.name}’ 회원${blocking.blocked ? "의 차단을 해제했습니다." : "을 차단했습니다."}`,
+            );
+            setBlockReload((n) => n + 1);
+          }}
+        />
       )}
 
       {deleting && (
