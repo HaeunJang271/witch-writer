@@ -18,10 +18,12 @@ export const LIMITS = {
   title: 100,
   content: 20000,
   author: 30,
+  bio: 100,
   link: 300,
   tags: 10,
   tag: 20,
   search: 60,
+  password: 8,
 } as const;
 
 export const PAGE_SIZE = 24;

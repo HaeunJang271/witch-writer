@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { fail, notConfigured } from "@/lib/api";
 import { IMAGE_BUCKET, IMAGE_TYPES, MAX_IMAGE_BYTES } from "@/lib/images";
-import { clientIp, isLimited } from "@/lib/rate-limit";
+import { needLogin } from "@/lib/own-posts";
+import { isLimited } from "@/lib/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { getUser } from "@/lib/supabase-server";
 
 /** 브라우저가 알려 준 형식은 믿을 수 없으므로 파일 앞부분으로 판별한다. */
 function detectType(bytes: Buffer): { ext: string; type: string } | null {
@@ -23,7 +25,10 @@ export async function POST(request: Request) {
   const supabase = getSupabaseAdmin();
   if (!supabase) return notConfigured();
 
-  if (isLimited(`upload:${clientIp(request)}`, 20, 60_000))
+  const user = await getUser();
+  if (!user) return needLogin();
+
+  if (isLimited(`upload:${user.id}`, 20, 60_000))
     return fail(429, "이미지를 너무 자주 올리고 있습니다. 잠시 후 다시 시도해 주세요.");
 
   const tooLarge = "이미지는 한 장에 5MB까지 올릴 수 있습니다.";

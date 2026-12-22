@@ -7,7 +7,7 @@ import { formatDate } from "@/lib/format";
 import type { AdminPost, PostStatus } from "@/lib/types";
 import { AdminGate } from "./AdminGate";
 import { ModalCard } from "./Modal";
-import { PostImages } from "./PostImages";
+import { PostPreview } from "./PostPreview";
 import { PushToggle } from "./PushToggle";
 
 const PAGE = 50;
@@ -83,7 +83,7 @@ function Board({ secret }: { secret: string }) {
 
   const tab = TABS.find((t) => t.status === status)!;
   const shown = listing?.status === status ? listing : null;
-  const button = "btn min-h-11 px-4 text-sm";
+  const button = "btn min-h-11 px-4 text-sm max-md:px-2";
 
   return (
     <>
@@ -118,7 +118,7 @@ function Board({ secret }: { secret: string }) {
         <button
           type="button"
           onClick={() => saveSecret(null)}
-          className="min-h-11 text-sm text-ash hover:text-oxblood"
+          className="min-h-11 min-w-11 text-sm text-ash hover:text-oxblood"
         >
           나가기
         </button>
@@ -137,7 +137,7 @@ function Board({ secret }: { secret: string }) {
       {shown && shown.posts.length > 0 && (
         <ul className="border-t border-silver-soft">
           {shown.posts.map((post) => (
-            <li key={post.id} className="border-b border-silver-soft py-5">
+            <li key={post.id} className="border-b border-silver-soft py-4 sm:py-5">
               <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div className="min-w-0">
                   <h2 className="font-title text-xl leading-snug">
@@ -146,14 +146,14 @@ function Board({ secret }: { secret: string }) {
                       aria-expanded={opened === post.id}
                       aria-controls={`post-${post.id}`}
                       onClick={() => setOpened(opened === post.id ? null : post.id)}
-                      className="inline-flex items-start gap-2 text-left transition-colors hover:text-oxblood"
+                      className="inline-flex min-h-11 items-center gap-2 text-left wrap-anywhere transition-colors hover:text-oxblood"
                     >
                       {post.title}
                       <ChevronDown
                         size={18}
                         strokeWidth={1.25}
                         aria-hidden="true"
-                        className={`mt-1.5 shrink-0 text-ash transition-transform ${
+                        className={`shrink-0 text-ash transition-transform ${
                           opened === post.id ? "rotate-180" : ""
                         }`}
                       />
@@ -169,7 +169,7 @@ function Board({ secret }: { secret: string }) {
                     {post.edited_at && <span>작성자가 고침</span>}
                   </p>
                 </div>
-                <div className="flex shrink-0 flex-wrap gap-2">
+                <div className="flex shrink-0 gap-2 max-md:*:flex-1">
                   {/* 대기 글은 공개 주소가 막혀 있다. 제목을 눌러 이 자리에서 본다. */}
                   {status === "approved" && (
                     <a
@@ -241,42 +241,5 @@ function Board({ secret }: { secret: string }) {
         </ModalCard>
       )}
     </>
-  );
-}
-
-/** 검수용 미리보기: 본문 전체, 작성자 링크, 태그, 첨부 이미지 */
-function PostPreview({ post }: { post: AdminPost }) {
-  return (
-    <div className="mt-5 border border-silver bg-paper px-5 py-7 sm:px-10 sm:py-9">
-      <div className="mx-auto max-w-2xl">
-        <p className="leading-[2] whitespace-pre-wrap">{post.content}</p>
-        <PostImages urls={post.image_urls ?? []} title={post.title} />
-        {(post.author_link || (post.tags && post.tags.length > 0)) && (
-          <dl className="mt-8 grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 border-t border-silver-soft pt-5 text-sm">
-            {post.author_link && (
-              <>
-                <dt className="text-ash">링크</dt>
-                <dd>
-                  <a
-                    href={post.author_link}
-                    target="_blank"
-                    rel="noopener noreferrer nofollow"
-                    className="underline decoration-brass underline-offset-4"
-                  >
-                    {post.author_link}
-                  </a>
-                </dd>
-              </>
-            )}
-            {post.tags && post.tags.length > 0 && (
-              <>
-                <dt className="text-ash">태그</dt>
-                <dd>{post.tags.join(", ")}</dd>
-              </>
-            )}
-          </dl>
-        )}
-      </div>
-    </div>
   );
 }

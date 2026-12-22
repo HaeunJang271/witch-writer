@@ -16,11 +16,13 @@ export type PickedImage = {
 };
 
 export function ImagePicker({
+  form,
   images,
   onChange,
   disabled,
   error,
 }: {
+  form: string;
   images: PickedImage[];
   onChange: (images: PickedImage[]) => void;
   disabled: boolean;
@@ -64,9 +66,9 @@ export function ImagePicker({
   }
 
   return (
-    <fieldset aria-describedby="image_urls-note">
+    <fieldset aria-describedby={`${form}-image_urls-note`}>
       <legend className="mb-2 text-[0.9375rem] font-medium">이미지 (선택)</legend>
-      <ul className="grid grid-cols-3 gap-3">
+      <ul className="grid grid-cols-3 gap-2 sm:gap-3">
         {images.map((image, i) => (
           <li key={image.key} className="relative aspect-square border border-silver bg-paper">
             <Image
@@ -89,11 +91,11 @@ export function ImagePicker({
         ))}
         {images.length < MAX_IMAGES && (
           <li>
-            <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 border border-silver bg-paper text-sm text-ash transition-colors focus-within:border-oxblood hover:border-brass">
+            <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 border border-silver bg-paper px-1 text-center text-sm text-ash transition-colors focus-within:border-oxblood hover:border-brass">
               <ImagePlus size={22} strokeWidth={1.25} aria-hidden="true" />
               {reading ? "읽는 중" : "이미지 고르기"}
               <input
-                id="image_urls"
+                data-field="image_urls"
                 type="file"
                 accept={IMAGE_TYPES.join(",")}
                 multiple
@@ -106,7 +108,7 @@ export function ImagePicker({
         )}
       </ul>
       <p
-        id="image_urls-note"
+        id={`${form}-image_urls-note`}
         role="status"
         className={`mt-1.5 text-sm ${shown ? "font-medium text-oxblood" : "text-ash"}`}
       >

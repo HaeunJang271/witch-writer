@@ -11,7 +11,7 @@ export function PostCard({ post, lead = false }: { post: Post; lead?: boolean })
     <li className={lead ? "sm:col-span-2" : undefined}>
       <Link
         href={`/posts/${post.id}`}
-        className={`group relative flex h-full flex-col gap-5 rounded-[2px] border border-silver bg-paper px-6 pt-9 pb-5 transition-colors duration-300 hover:border-brass ${
+        className={`group relative flex h-full flex-col gap-5 rounded-[2px] border border-silver bg-paper p-4 pt-9 wrap-break-word transition-colors duration-300 hover:border-brass sm:p-6 sm:pt-10 ${
           lead ? "sm:flex-row sm:gap-7" : ""
         }`}
       >
@@ -34,7 +34,7 @@ export function PostCard({ post, lead = false }: { post: Post; lead?: boolean })
         <div className="flex min-w-0 flex-1 flex-col">
           <p className="flex justify-between gap-4 text-[0.8125rem] text-ash">
             <span className="text-oxblood">{post.category}</span>
-            <time dateTime={post.created_at}>{formatDate(post.created_at)}</time>
+            <time className="shrink-0" dateTime={post.created_at}>{formatDate(post.created_at)}</time>
           </p>
           <h2
             className={`mt-3 line-clamp-3 font-title leading-snug transition-colors duration-300 group-hover:text-oxblood ${
@@ -47,7 +47,7 @@ export function PostCard({ post, lead = false }: { post: Post; lead?: boolean })
             {excerpt(post.content)}
           </p>
           <p className="mt-auto flex items-center justify-between gap-4 border-t border-silver-soft pt-4 text-sm">
-            <span className="truncate">{post.author_name}</span>
+            <span className="min-w-0 truncate">{post.author_name}</span>
             <span className="flex shrink-0 items-center gap-1.5 text-ash tabular-nums">
               <Heart size={15} strokeWidth={1.25} aria-hidden="true" />
               <span className="sr-only">공감</span>

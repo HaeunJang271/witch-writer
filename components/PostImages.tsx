@@ -20,7 +20,7 @@ export function PostImages({ urls, title }: { urls: string[]; title: string }) {
   return (
     <>
       <ul
-        className={`mt-12 grid gap-3 ${["", "grid-cols-2", "grid-cols-3"][urls.length - 1] ?? "grid-cols-3"}`}
+        className={`mt-10 grid gap-2 sm:mt-12 sm:gap-3 ${["", "grid-cols-2", "grid-cols-3"][urls.length - 1] ?? "grid-cols-3"}`}
       >
         {urls.map((url, i) => (
           <li key={url}>
@@ -59,17 +59,17 @@ export function PostImages({ urls, title }: { urls: string[]; title: string }) {
         <Modal
           aria-label={alt(open)}
           onClose={() => setOpen(null)}
-          className="m-0 h-dvh max-h-none w-screen max-w-none bg-transparent backdrop:bg-ink/95"
+          className="m-0 h-dvh max-h-none w-full max-w-none bg-transparent backdrop:bg-ink/95"
         >
           <div
-            className="flex h-full flex-col gap-3 p-3 sm:p-6"
+            className="flex h-full flex-col justify-center gap-4 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))]"
             onClick={() => setOpen(null)}
             onKeyDown={(event) => {
               if (event.key === "ArrowLeft") move(-1);
               if (event.key === "ArrowRight") move(1);
             }}
           >
-            <div className="relative min-h-0 flex-1">
+            <div className="relative max-h-[80dvh] min-h-0 flex-1">
               <Image
                 key={urls[open]}
                 src={urls[open]}

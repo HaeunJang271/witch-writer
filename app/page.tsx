@@ -11,14 +11,18 @@ import { type FeedFilter, getFeed, parseFeedFilter } from "@/lib/posts";
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <>
-      <section className="flex items-center justify-center gap-10 py-12 sm:py-14 lg:gap-20">
+      <section className="flex items-center justify-center gap-10 py-9 sm:py-14 lg:gap-20">
         <TallVine className="hidden md:block" />
         <div className="flex flex-col items-center text-center">
-          <VineLine className="mb-7 md:hidden" />
-          <h1 className="max-w-[17em] font-title text-[1.625rem] leading-relaxed sm:text-[2rem]">
+          <VineLine className="mb-5 md:hidden" />
+          {/* 모바일 메뉴 바에는 짧은 이름만 있어서 여기서 전체 이름을 보여 준다. */}
+          <p className="mb-3 font-title text-[1.75rem] leading-tight tracking-wide md:hidden">
+            {SITE.name}
+          </p>
+          <h1 className="max-w-[17em] font-title leading-relaxed max-md:text-ash md:text-[2rem]">
             {SITE.intro}
           </h1>
-          <Link href="/write" className="btn btn-solid mt-8">
+          <Link href="/write" className="btn btn-solid mt-6 md:mt-8">
             글 남기기
           </Link>
         </div>

@@ -1,6 +1,7 @@
 import { Search, X } from "lucide-react";
 import Form from "next/form";
 import Link from "next/link";
+import { CategoryStrip } from "./CategoryStrip";
 import { ALL_CATEGORY_LABEL, CATEGORIES, LIMITS } from "@/lib/constants";
 import type { FeedFilter } from "@/lib/posts";
 
@@ -24,18 +25,18 @@ const SORTS = [
 export function FeedControls({ filter }: { filter: FeedFilter }) {
   const tabs = [{ slug: null, label: ALL_CATEGORY_LABEL }, ...CATEGORIES];
   return (
-    <div className="mb-8 sm:mb-10">
+    <div className="mb-6 sm:mb-10">
       <nav aria-label="카테고리" className="border-y border-silver py-1.5">
-        <ul className="flex flex-wrap justify-center gap-x-5 sm:gap-x-7">
+        <CategoryStrip active={filter.category}>
           {tabs.map(({ slug, label }) => {
             const active = filter.category === slug;
             return (
-              <li key={label}>
+              <li key={label} className="shrink-0">
                 <Link
                   href={feedHref(filter, { category: slug })}
                   scroll={false}
                   aria-current={active ? "page" : undefined}
-                  className={`flex min-h-11 items-center text-[0.9375rem] transition-colors ${
+                  className={`flex min-h-11 min-w-11 items-center justify-center text-[0.9375rem] transition-colors ${
                     active
                       ? "text-oxblood underline decoration-brass underline-offset-8"
                       : "text-ash hover:text-ink"
@@ -46,10 +47,10 @@ export function FeedControls({ filter }: { filter: FeedFilter }) {
               </li>
             );
           })}
-        </ul>
+        </CategoryStrip>
       </nav>
 
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-4 flex flex-col gap-2 sm:mt-6 sm:gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Form action="/" scroll={false} role="search" className="relative w-full sm:max-w-sm">
           {filter.category && <input type="hidden" name="category" value={filter.category} />}
           {filter.sort !== "latest" && <input type="hidden" name="sort" value={filter.sort} />}

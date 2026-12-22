@@ -29,9 +29,9 @@ function Mirrored({ width, children }: { width: number; children: ReactNode }) {
 }
 
 /** 초승달과 마름모: 헤더 중앙 */
-export function CrescentEmblem({ className }: { className?: string }) {
+export function CrescentEmblem({ className = "" }: { className?: string }) {
   return (
-    <Ornament viewBox="0 0 160 24" width={160} height={24} className={className}>
+    <Ornament viewBox="0 0 160 24" width={160} height={24} className={`h-auto w-full max-w-40 ${className}`}>
       <path d="M83.5 4.8A8 8 0 1 0 83.5 19.2A8.6 8.6 0 0 1 83.5 4.8Z" />
       <Mirrored width={160}>
         <path d="M2 12H48" />
@@ -42,9 +42,9 @@ export function CrescentEmblem({ className }: { className?: string }) {
 }
 
 /** 가운데에서 양쪽으로 뻗는 덩굴 */
-export function VineLine({ className }: { className?: string }) {
+export function VineLine({ className = "" }: { className?: string }) {
   return (
-    <Ornament viewBox="0 0 240 28" width={240} height={28} className={className}>
+    <Ornament viewBox="0 0 240 28" width={240} height={28} className={`h-auto w-full max-w-60 ${className}`}>
       <path d="M120 8L125 14L120 20L115 14Z" />
       <Mirrored width={240}>
         <path d="M128 14C140 14 146 5 157 5C167 5 170 18 161 19C155 19.5 154 12.5 159 12" />
@@ -57,9 +57,9 @@ export function VineLine({ className }: { className?: string }) {
 }
 
 /** 카드 위쪽 테두리에 얹는 작은 뾰족 아치 */
-export function CardArch({ className }: { className?: string }) {
+export function CardArch({ className = "" }: { className?: string }) {
   return (
-    <Ornament viewBox="0 0 88 20" width={88} height={20} className={className}>
+    <Ornament viewBox="0 0 88 20" width={88} height={20} className={`h-auto w-full max-w-22 ${className}`}>
       <Mirrored width={88}>
         <path d="M44 1C41 9 33 12 22 12.5C12 13 5 14.5 1 19" />
         <path d="M44 9C41 14 35 16 28 16C22 16 20 19 23 19.3" />
@@ -132,7 +132,7 @@ export function ArchFrame({ children }: { children: ReactNode }) {
       </Ornament>
       <div className="absolute inset-x-0 top-28 bottom-0 border border-t-0 border-brass sm:top-36" />
       <div className="absolute inset-x-[1.5%] top-28 bottom-1.5 border border-t-0 border-silver sm:top-36" />
-      <div className="relative px-7 pt-24 pb-10 text-center sm:px-16 sm:pt-28 sm:pb-12">
+      <div className="relative px-5 pt-24 pb-10 text-center sm:px-16 sm:pt-28 sm:pb-12">
         {children}
       </div>
     </div>

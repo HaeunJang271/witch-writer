@@ -21,11 +21,5 @@ export function isLimited(key: string, max: number, windowMs: number): boolean {
   return bucket.count > max;
 }
 
-/** 세었던 요청 하나를 되돌린다. */
-export function refund(key: string) {
-  const bucket = buckets.get(key);
-  if (bucket && bucket.count > 0) bucket.count -= 1;
-}
-
 export const clientIp = (request: Request) =>
   request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";

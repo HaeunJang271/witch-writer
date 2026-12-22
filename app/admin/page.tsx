@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 
 export default function AdminPage() {
   return (
-    <div className="mx-auto max-w-4xl pt-12 sm:pt-16">
-      <div className="mb-10 flex flex-col items-center text-center">
+    <div className="mx-auto max-w-4xl pt-8 sm:pt-16">
+      <div className="mb-8 flex flex-col items-center text-center sm:mb-10">
         <VineLine />
         <h1 className="mt-5 font-title text-3xl sm:text-4xl">글 관리</h1>
       </div>

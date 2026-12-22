@@ -4,7 +4,7 @@
 
 ## 시작하기
 
-1. [Supabase](https://supabase.com)에서 프로젝트를 만들고, SQL Editor에서 `supabase/schema.sql`을 한 번 실행합니다. 예전 스키마를 이미 실행했다면 대신 `stage2.sql`, `stage3.sql`, `stage4.sql`을 순서대로 실행합니다 (여러 번 실행해도 안전합니다).
+1. [Supabase](https://supabase.com)에서 프로젝트를 만들고, SQL Editor에서 `supabase/schema.sql`을 한 번 실행합니다. 예전 스키마를 이미 실행했다면 대신 `stage2.sql`, `stage3.sql`, `stage4.sql`, `stage5.sql`을 순서대로 실행합니다 (여러 번 실행해도 안전합니다).
 2. `.env.local.example`을 `.env.local`로 복사하고 값을 채웁니다.
    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`: Supabase 프로젝트 설정의 API 항목
    - `ADMIN_SECRET`: 직접 정하는 긴 임의 문자열 (공백 없이 영문·숫자·기호)
@@ -19,11 +19,23 @@ npm run dev
 
 `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_SECRET`, `VAPID_PRIVATE_KEY`는 공개 저장소나 브라우저에 노출하지 마세요.
 
+## 로그인 설정
+
+Supabase 대시보드의 Authentication에서 설정합니다.
+
+- **URL Configuration**: Site URL에 배포 주소를 넣고, Redirect URLs에 `https://배포주소/auth/callback`과 `http://localhost:3000/auth/callback`을 추가합니다.
+- **이메일 인증**: 켜 두면 확인 링크를 눌러야 로그인할 수 있습니다. Supabase 기본 메일은 시험용이라 받는 사람과 발송 횟수가 제한됩니다. 실제로 운영하려면 SMTP를 연결합니다.
+- **비밀번호 재설정**: 위 설정만으로 동작하지만, 기본 메일의 링크는 재설정을 요청한 브라우저에서만 열립니다. iPhone 홈 화면 앱이나 다른 기기에서도 열리게 하려면 Email Templates의 Reset Password에서 링크를 아래처럼 바꿉니다. Site URL 끝에는 `/`를 붙이지 않습니다.
+
+```html
+<a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery">새 비밀번호 정하기</a>
+```
+
 ## 글 관리
 
 새 글은 모두 승인 대기로 접수되고, 운영자가 승인해야 공개됩니다. `/admin`에서 `ADMIN_SECRET` 값으로 들어가 글을 승인·숨김·삭제합니다. 메뉴에는 링크가 없으니 주소를 직접 입력합니다.
 
-작성자는 접수 완료 화면에서 받은 관리 링크(`/manage/글id`)와 PIN으로 글을 고치거나 지웁니다. 고친 글은 다시 승인 대기로 돌아갑니다.
+글을 쓰려면 가입해야 합니다. 작성자는 `내 서재`(`/mypage`)에서 자기 글을 고치거나 지웁니다. 고친 글은 다시 승인 대기로 돌아갑니다.
 
 ### 새 글 알림
 

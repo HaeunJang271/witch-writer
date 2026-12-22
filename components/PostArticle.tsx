@@ -12,24 +12,24 @@ export function PostArticle({ post, children }: { post: Post; children?: ReactNo
   const slug = CATEGORIES.find((c) => c.label === post.category)?.slug;
 
   return (
-    <article className="mx-auto max-w-3xl pt-10 sm:pt-14">
+    <article className="mx-auto max-w-3xl pt-6 sm:pt-14">
       <ArchFrame>
         <Link
           href={slug ? `/?category=${slug}` : "/"}
-          className="text-sm text-oxblood underline decoration-brass underline-offset-4"
+          className="link-inline text-sm text-oxblood"
         >
           {post.category}
         </Link>
-        <h1 className="mt-4 font-title text-[1.75rem] leading-snug sm:text-[2.5rem]">
+        <h1 className="mt-4 font-title text-[1.625rem] leading-snug wrap-anywhere sm:text-[2.5rem]">
           {post.title}
         </h1>
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[0.9375rem] text-ash">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[0.9375rem] text-ash">
           {post.author_link ? (
             <a
               href={post.author_link}
               target="_blank"
               rel="noopener noreferrer nofollow ugc"
-              className="inline-flex items-center gap-1.5 text-ink underline decoration-silver underline-offset-4 hover:decoration-brass"
+              className="inline-flex min-h-11 items-center gap-1.5 text-ink underline decoration-silver underline-offset-4 hover:decoration-brass"
             >
               {post.author_name}
               <ExternalLink size={14} strokeWidth={1.25} aria-label="새 창에서 열림" />
@@ -42,7 +42,7 @@ export function PostArticle({ post, children }: { post: Post; children?: ReactNo
       </ArchFrame>
 
       <div className="mx-auto max-w-2xl">
-        <div className="dropcap mt-12 text-[1.0625rem] leading-[2] whitespace-pre-wrap sm:mt-16">
+        <div className="dropcap mt-10 text-[15px] leading-8 wrap-anywhere whitespace-pre-wrap first-letter:text-4xl first-letter:leading-none sm:mt-16 sm:text-[1.0625rem] sm:leading-[2] sm:first-letter:text-5xl sm:first-letter:leading-none">
           {post.content}
         </div>
 
@@ -54,7 +54,7 @@ export function PostArticle({ post, children }: { post: Post; children?: ReactNo
               <li key={tag}>
                 <Link
                   href={`/?q=${encodeURIComponent(tag)}`}
-                  className="block border border-silver px-3 py-1 text-sm text-ash transition-colors hover:border-brass hover:text-ink"
+                  className="flex min-h-11 min-w-11 items-center justify-center border border-silver px-3 py-1 text-sm text-ash transition-colors hover:border-brass hover:text-ink"
                 >
                   {tag}
                 </Link>

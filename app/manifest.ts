@@ -4,7 +4,7 @@ import { SITE } from "@/components/SiteHeader";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: SITE.name,
-    short_name: "그리모어",
+    short_name: SITE.short,
     description: SITE.intro,
     lang: "ko",
     display: "standalone",

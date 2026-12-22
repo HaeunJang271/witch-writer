@@ -4,7 +4,7 @@
 
 마녀들의 글을 모으는 공개 아카이브 웹앱. Next.js 16 (App Router, TypeScript, Tailwind CSS 4) + Supabase.
 
-이 문서의 앞부분은 작업 메모, 뒷부분은 사용자가 준 단계별 요구사항 원문이다. 단계끼리 다르면 뒤 단계가 우선한다 (사이트 이름은 2단계, 글 공개 방식과 `/write` 안내 문구는 3단계에서 바뀌었다). 둘이 어긋나면 요구사항 원문을 우선하고, 일부러 다르게 한 곳은 "원문에 더한 결정"에 적는다.
+이 문서의 앞부분은 작업 메모, 뒷부분은 사용자가 준 단계별 요구사항 원문이다. 단계끼리 다르면 뒤 단계가 우선한다 (사이트 이름은 2단계, 글 공개 방식과 `/write` 안내 문구는 3단계에서, 글쓰기·수정·삭제 권한은 5단계에서 PIN 대신 로그인으로 바뀌었다). 둘이 어긋나면 요구사항 원문을 우선하고, 일부러 다르게 한 곳은 "원문에 더한 결정"에 적는다.
 
 ## 명령
 
@@ -21,21 +21,26 @@
 - `lib/posts.ts`: 공개 글 조회. 응답에 내보내도 되는 컬럼 목록 `PUBLIC_COLUMNS`
 - `lib/images.ts` / `lib/prepare-image.ts` / `lib/image-cleanup.ts`: 이미지 규칙 / 브라우저에서 줄이기 / Storage 정리
 - `components/PostArticle.tsx`: 공개 상세 페이지의 글 화면
-- `app/write/done`: 접수 완료 화면과 관리 링크
-- `app/manage/[id]`, `components/ManagePost.tsx`, `lib/pin-auth.ts`: 작성자가 PIN으로 글을 확인·수정·삭제
+- `app/write/done`: 접수 완료 화면
+- `proxy.ts`: 세션 쿠키 갱신, 비로그인 접근을 `/login`으로 보내기
+- `lib/supabase-server.ts`: 요청한 사람의 세션 클라이언트와 `getUser()`. `lib/supabase-browser.ts`: 로그인·가입·로그아웃 전용
+- `lib/profile.ts`: 프로필 읽기(없으면 생성). `lib/own-posts.ts`: 내 글 조회, 수정·삭제 API의 권한 확인
+- `components/MobileMenu.tsx`, `components/CategoryStrip.tsx`: 모바일 메뉴 서랍 / 옆으로 미는 카테고리 줄
+- `app/forgot-password`, `app/reset-password`: 재설정 메일 요청 / 새 비밀번호 입력
+- `components/FormField.tsx`: 모든 입력 폼이 쓰는 이름표·오류 문구
+- `app/login`, `app/signup`, `app/auth/callback`, `app/mypage`, `app/posts/[id]/edit`
 - `lib/push.ts`, `app/api/admin/push`, `components/PushToggle.tsx`, `public/sw.js`: 관리자 푸시 알림
 - `lib/admin-auth.ts`: `x-admin-secret` 검증. 관리 API는 모두 이것을 쓴다.
 - `app/manifest.ts`, `public/admin.webmanifest`, `public/icon-*.png`: PWA 설정과 아이콘
 - `components/Modal.tsx`: 모든 모달의 바탕
 - `lib/admin-client.ts`, `components/Admin*.tsx`: `/admin` 화면
-- `supabase/schema.sql`: 새 프로젝트용 전체 스키마. `stage2.sql`~`stage4.sql`: 이미 운영 중인 DB용 변경분. DB를 바꿀 때는 `stage5.sql`처럼 새 파일을 더하고 `schema.sql`에도 반영한다.
-- `lib/secrets.ts`: PIN 해시, 비밀값 비교
-- `lib/supabase.ts` (anon) / `lib/supabase-admin.ts` (service_role, Route Handler 전용)
+- `supabase/schema.sql`: 새 프로젝트용 전체 스키마. `stage2.sql`~`stage5.sql`: 이미 운영 중인 DB용 변경분. DB를 바꿀 때는 `stage6.sql`처럼 새 파일을 더하고 `schema.sql`에도 반영한다.
+- `lib/secrets.ts`: 비밀값 비교
+- `lib/supabase.ts` (anon) / `lib/supabase-admin.ts` (service_role, 서버 전용. `getUser()`로 확인한 사용자 id로만 내 글을 조회한다)
 
 ## 원문에 더한 결정
 
 - **DB 권한**: 원문의 RLS 정책만으로는 공개 anon 키로 `delete_pin_hash`를 읽고 서버 검증 없이 글을 넣을 수 있다. 정책은 원문대로 두되 `schema.sql`에서 anon/authenticated 권한을 안전한 컬럼의 SELECT로 좁혔다. 쓰기는 service_role만 한다. `posts`에 공개 컬럼을 추가하면 `schema.sql`의 GRANT와 `PUBLIC_COLUMNS`에도 추가한다.
-- **PIN 해시**: `SHA-256("글id:PIN")`. 글 id를 솔트로 쓴다. PIN은 1만 가지뿐이라 해시가 새면 바로 풀린다.
 - **공감 수**: 동시 요청에도 맞도록 DB 함수 `increment_post_likes`로 올린다.
 - **횟수 제한**: `lib/rate-limit.ts`는 프로세스 메모리 기준이다. 서버리스에서는 인스턴스마다 따로 센다.
 - **사전 승인제**: `POST /api/posts`가 항상 `pending`으로 저장한다. 공개 조회(`lib/posts.ts`)는 모두 `approved`만 읽고 RLS도 같은 조건으로 막는다. `GET /api/posts`는 없다. 목록은 서버 컴포넌트가 직접 조회한다.
@@ -45,15 +50,26 @@
 - **대기 글 미리보기**: 공개 주소에서는 보이지 않으므로 `/admin` 목록에서 제목을 눌러 펼쳐 본다.
 - **접수 완료 화면**: `/write` 안에서 바꾸지 않고 `/write/done`으로 이동한다. Cache Components가 페이지 상태를 보존해서, 다시 글을 쓰러 왔을 때 완료 화면이 남는 것을 막는다.
 - **하단 안내 문구**: 3단계 문구가 1단계 문구의 내용을 포함하므로 바꿔 넣었다.
-- **작성자 글 관리**: 완료 화면이 안내하는 "수정·삭제"를 실제로 할 수 있게 `/manage/[id]`를 두었다. 접수 완료 화면에서 이 관리 링크를 주고, 공개된 글은 상세 페이지의 `수정`으로도 들어간다. PIN을 확인하기 전에는 제목도 보여 주지 않는다. 완료 화면 문구에 "아래 관리 링크"를 더했다.
+- **PIN 제거**: 5단계 시점에 글이 하나도 없어 PIN 방식(`/manage`, PIN 검증)을 모두 없앴다. `delete_pin_hash` 컬럼만 비워 둔 채 남아 있다.
+- **`proxy.ts`**: 원문의 `middleware.ts`는 Next 16에서 폐기 예정이라 새 이름을 썼다. 화면 이동용 확인일 뿐이고, 권한은 페이지와 API가 `getUser()`로 다시 확인한다.
+- **프로필 권한**: 원문의 정책만으로는 회원이 자기 `role`을 `admin`으로 바꿀 수 있다. 정책은 두되 anon/authenticated에는 `role`을 뺀 SELECT만 주고 쓰기는 서버만 한다. `role`은 아직 어디에도 쓰지 않는다. `/admin`은 계속 `ADMIN_SECRET`으로 연다.
+- **`author_id` 비공개**: 필명으로 쓴 글들이 한 사람의 글로 묶이지 않도록 공개 역할에 SELECT 권한을 주지 않았고 `PUBLIC_COLUMNS`에도 없다.
+- **작성자 이름과 링크**: 프로필 값이 미리 채워지고 글마다 바꿀 수 있다. 이름을 비우면 닉네임을 쓴다. 프로필을 바꿔도 이미 쓴 글은 그대로다.
+- **프로필 생성 시점**: 이메일 인증을 켜면 가입 직후에는 세션이 없다. 값을 user_metadata에 두었다가 확인 링크나 첫 이용 때 다시 검증해서 만든다.
+- **로그인·로그아웃·수정 저장 뒤 새로 불러오기**: 보존된 화면에 다른 상태의 내용이 남지 않게 `location.assign`을 쓴다.
+- **이미지 업로드**: `/api/upload`도 로그인해야 쓸 수 있다.
 - **수정하면 다시 승인**: `PATCH /api/posts/[id]`는 항상 `pending`으로 되돌린다. 승인받은 뒤 내용을 바꿔치기하는 것을 막는다.
 - **보던 내용만 승인**: 관리자가 읽는 사이 작성자가 고치면, 승인 요청의 `edited_at`이 달라져 409로 멈춘다.
-- **PIN 시도 횟수**: 조회·수정·삭제가 한도를 함께 쓰고(`lib/pin-auth.ts`), PIN이 맞은 요청은 세지 않는다.
 - **알림 발송 시점**: `after()`로 응답을 보낸 뒤 발송한다. 공개 중이던 글을 작성자가 고쳐 대기로 돌아왔을 때도 알린다.
 - **테스트 알림**: 누른 기기에만 보낸다.
 - **관리자용 매니페스트**: iPhone 홈 화면 앱에는 주소창이 없어 `/`에서 시작하면 `/admin`에 갈 수 없다. 그래서 `/admin`에만 `public/admin.webmanifest`(시작 주소 `/admin`)를 연결했다.
-- **알림을 눌렀을 때**: 열린 `/admin` 탭을 먼저 쓴다. `/write`, `/manage` 탭은 쓰던 글이 사라지므로 옮기지 않고 새 창을 연다.
+- **알림을 눌렀을 때**: 열린 `/admin` 탭을 먼저 쓴다. `/write`, `/mypage`, 글 수정 탭은 쓰던 글이 사라지므로 옮기지 않고 새 창을 연다.
 - **htmlLimitedBots**: Next 기본 목록을 대체하는 값이라 기본 목록 전체에 카카오톡·틱톡 봇을 더했다. Next를 올릴 때 기본 목록이 바뀌었는지 확인한다.
+- **재설정 링크 구별**: 가입 확인과 같은 `/auth/callback`으로 돌아온다. 요청할 때 브라우저에 남긴 표시(`redirectType`)로 구별하므로 Supabase의 Redirect URLs에 더 넣을 주소가 없다.
+- **`token_hash` 링크**: 기본 메일의 링크는 요청한 브라우저에서만 열린다. iPhone 홈 화면 앱에서 요청하면 링크가 Safari에서 열려 실패하므로, 메일 양식을 바꾸면(README) 어디서나 열리도록 콜백이 `token_hash`도 받는다.
+- **가입 여부 비공개**: 재설정 메일을 요청하면 가입한 주소인지와 관계없이 같은 안내를 보여 준다.
+- **모바일 첫 화면의 이름**: 메뉴 바에는 `그리모어`만 있어서 첫 화면 소개 위에 전체 이름을 보여 준다.
+- **넓은 화면의 본문 글자**: `text-[15px] leading-8`은 모바일에만 쓰고 `sm`부터는 기존 17px을 유지한다.
 - **태그 검색**: 제목·본문은 부분 일치, 태그는 정확히 일치.
 
 ## 주의
@@ -63,8 +79,15 @@
 - 숨긴 글의 이미지는 public 버킷에 있어서 주소를 아는 사람은 계속 볼 수 있다. 완전히 내리려면 삭제한다.
 - 이미지를 올린 뒤 글 저장에 실패하고 떠나면 쓰이지 않는 파일이 버킷에 남는다.
 - 없는 글의 상세 페이지는 스트리밍 때문에 안내 화면은 나오지만 HTTP 상태는 200이다.
+- 서버 컴포넌트에서 Supabase Auth를 쓰기 전에 `await connection()`이 필요하다(`getServerSupabase`에 있다). 없으면 미리 렌더링이 실패한다.
+- 한 번 그리는 동안 같은 GET 조회는 첫 결과를 다시 쓴다. 쓰고 나서 다시 읽을 때는 `abortSignal`을 붙인다.
+- 화면이 숨겨진 채 남으므로 입력칸 id가 겹칠 수 있다. 새 폼은 `FormField`와 `useId()`를 쓴다.
+- 회원 탈퇴 화면은 아직 없다.
 - VAPID 키를 바꾸면 기존 구독은 못 쓴다. 다시 빌드하고 기기마다 알림을 다시 켠다.
 - `ADMIN_SECRET`을 바꿔도 이미 알림을 켠 기기는 계속 알림을 받는다. 끊으려면 `push_subscriptions`의 행을 지운다.
+- 모바일과 데스크톱 헤더는 `md`(768px)에서 갈린다. 메뉴 항목을 바꾸면 `SiteHeader.tsx`의 두 곳을 함께 고친다.
+- 모달은 body의 safe-area 여백을 물려받지 않는다. 화면을 꽉 채우는 모달에는 `env(safe-area-inset-*)`를 직접 준다.
+- 누르는 요소는 높이 44px 이상, 입력칸 글자는 16px 이상을 지킨다. 문장 안의 링크는 `link-inline`을 쓴다.
 - 브래스(`#9E824B`)는 장식 선 전용이다. 글자색으로 쓰면 대비가 부족하다.
 
 ---
@@ -358,3 +381,137 @@ VAPID_SUBJECT=mailto:admin@example.com
 ### [5. 완료 확인]
 
 - `npm run build` 실행해 에러 0개 확인해 줘.
+
+---
+
+# 5단계 요구사항 원문 (회원가입·로그인 + 내 서재)
+
+## 1) 터미널 패키지 설치
+
+```
+npm install @supabase/ssr
+```
+
+## 2) Supabase SQL Editor 실행
+
+```sql
+-- 1. 프로필 테이블
+CREATE TABLE IF NOT EXISTS profiles (
+  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  nickname TEXT NOT NULL,
+  bio TEXT,
+  sns_link TEXT,
+  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public can read profiles" ON profiles FOR SELECT USING (true);
+CREATE POLICY "Users can update own profile" ON profiles FOR UPDATE USING (auth.uid() = id);
+CREATE POLICY "Users can insert own profile" ON profiles FOR INSERT WITH CHECK (auth.uid() = id);
+
+-- 2. posts 테이블에 작성자 ID 연결 & 기존 PIN 필수 해제
+ALTER TABLE posts ADD COLUMN IF NOT EXISTS author_id UUID REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE posts ALTER COLUMN delete_pin_hash DROP NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_posts_author_id ON posts (author_id);
+
+-- 3. 본인 글 조회(pending 포함)·삭제 RLS 보조
+DROP POLICY IF EXISTS "Authors can read own posts" ON posts;
+CREATE POLICY "Authors can read own posts"
+  ON posts FOR SELECT USING (auth.uid() = author_id);
+```
+
+## 3) 프롬프트
+
+`마법학교의 그리모어`(화이트 고딕 × 아르누보 디자인, 사전 승인제, PWA+관리자 웹 푸시 유지)에
+**Supabase Auth(`@supabase/ssr`) 기반 회원가입·로그인·내 서재(`/mypage`)**를 추가해 줘.
+
+### [1. 인증 유틸 (`lib/supabase-server.ts`, `lib/supabase-browser.ts`, `middleware.ts`)]
+
+- `@supabase/ssr`의 `createBrowserClient`, `createServerClient`로 쿠키 기반 세션 동기화.
+- `middleware.ts`: 세션 쿠키 갱신 + `/write`, `/mypage`, `/posts/[id]/edit` 비로그인 접근 시 `/login?next=...`로 리다이렉트.
+- 기존 `lib/supabase-admin.ts`는 그대로 유지.
+
+### [2. 로그인 · 회원가입 페이지]
+
+- `/login`: 이메일·비밀번호 로그인, 실패 시 인라인 에러 메시지(alert 금지), 성공 시 `next` 파라미터 또는 `/`로 이동.
+- `/signup`: 이메일·비밀번호·닉네임(필수)·SNS 링크(선택) 입력 → `supabase.auth.signUp` 후 `profiles` 행 생성(`role: 'user'`).
+  Supabase 이메일 인증이 켜져 있는 경우를 고려해 "메일함의 확인 링크를 눌러 주세요" 안내 상태도 분기 처리.
+- `/auth/callback` Route Handler: 이메일 확인 링크 클릭 시 세션 교환 후 `/`로 리다이렉트.
+- 디자인: 화이트 알라바스터 배경, 1px 얇은 아치형 프레임, 옵시디언 잉크 사각 버튼, 유아틱/이모지 금지.
+
+### [3. 헤더 & 글쓰기/수정/삭제 개편]
+
+- `components/SiteHeader.tsx`:
+  - 비로그인: `로그인` / `회원가입`
+  - 로그인: `내 서재` / `로그아웃` (`글 남기기` 버튼은 유지)
+- `/write` & `POST /api/posts`:
+  - 서버에서 `supabase.auth.getUser()`로 로그인 검증 (비로그인 401).
+  - `author_id = user.id`, `author_name`은 `profiles.nickname`, `author_link`는 `profiles.sns_link` 기본값 사용.
+  - 이제 로그인 기반이므로 4자리 삭제 PIN 입력 칸 제거.
+  - 기존 **사전 승인제(`status: 'pending'`) + 관리자 웹 푸시 발송 로직은 그대로 유지.**
+- `/posts/[id]`:
+  - 본인 글(`user.id === post.author_id`)일 때만 `수정`·`삭제` 버튼 표시.
+  - `DELETE /api/posts/[id]`는 로그인 유저의 `user.id === post.author_id`를 서버에서 검증해 삭제 (PIN 검증은 기존 익명 레거시 글일 때만 fallback으로 남겨두거나 제거).
+- `/posts/[id]/edit`:
+  - 본인 글만 수정 가능. 수정 저장 시 `PATCH /api/posts/[id]`에서 제목/본문/카테고리/태그/이미지 갱신.
+
+### [4. `/mypage` 내 서재]
+
+- 프로필 수정(닉네임, 한 줄 소개, SNS 링크)
+- 내가 쓴 글 목록(최신순): **`승인 대기` / `공개 중` 상태 배지** + 제목 클릭 시 미리보기/상세 + 수정·삭제 버튼.
+
+### [5. 완료 확인]
+
+- 기존 `/admin`(`x-admin-secret`)과 PWA·푸시 기능이 깨지지 않았는지 확인.
+- `supabase/schema.sql` 최신화 후 `npm run build` 실행해 타입/빌드 에러 0개 확인해 줘.
+
+---
+
+# 6단계 요구사항 원문 (모바일 & PWA 최적화 + 비밀번호 재설정)
+
+함께 받은 요청: "비밀번호 재설정 기능 만들어줘"
+
+`마법학교의 그리모어`(화이트 고딕 × 아르누보 톤)의 모든 페이지를
+**모바일(360px~430px) 및 PWA standalone 모드 기준으로 전면 반응형 다듬기** 해 줘.
+기존 기능(사전 승인제·인증·이미지 업로드·관리자 웹 푸시)은 절대 건드리지 마.
+
+### [1. 뷰포트 & Safe Area (노치·하단 홈바 대응)]
+
+- `app/layout.tsx` `viewport` export에 `width: 'device-width'`, `initialScale: 1`, `viewportFit: 'cover'` 추가.
+- `globals.css`에 `env(safe-area-inset-top)`, `env(safe-area-inset-bottom)` 여백 적용.
+- 전체 화면/모달 높이는 `vh` 대신 `dvh` (`min-h-[100dvh]`, `max-h-[85dvh]`) 사용.
+- 가로 스크롤 완전 차단(`html, body { overflow-x: clip; }`).
+
+### [2. 모바일 헤더 & 내비게이션 (`components/SiteHeader.tsx`)]
+
+- 360px~390px 화면에서도 제목·버튼이 2줄로 깨지거나 넘치지 않게 정리.
+- 데스크톱: 기존 대칭형 아르누보 헤더 유지.
+- 모바일: 상단에 얇은 메뉴 바(좌: 로고/짧은 제목 `그리모어`, 우: 햄버거 아이콘 버튼) 또는 컴팩트 2단 레이아웃 → 햄버거 클릭 시 슬라이드 드로어/드롭다운으로 `글 남기기`, `내 서재`, `로그인/회원가입`, `로그아웃` 깔끔하게 노출 (유아틱/이모지 금지, 얇은 실선 프레임).
+
+### [3. 터치감 & iOS 자동 확대 방지]
+
+- 모든 `input`, `textarea`, `select`는 모바일에서 최소 **`text-base` (16px)** 이상 유지해 iOS Safari 입력 시 강제 확대 방지.
+- 버튼·카테고리 탭·공감·메뉴 아이콘 등 모든 터치 요소 최소 높이 **`44px` (`min-h-11`)** 확보.
+- 모바일에서 `카테고리 필터`는 3줄로 쌓이지 않고 **가로 스와이프 한 줄 스트립**(`flex overflow-x-auto whitespace-nowrap`, 스크롤바 숨김)으로 배치.
+
+### [4. 페이지별 모바일 레이아웃 점검]
+
+- `/` 메인 피드:
+  - 1열(`grid-cols-1`) / 태블릿 2열(`sm:grid-cols-2`) / 데스크톱 3열(`lg:grid-cols-3`)
+  - 카드 여백은 모바일 `p-4`, 데스크톱 `p-6`, 긴 제목/태그는 `break-words` 처리.
+  - 아르누보 SVG 장식(아치·덩굴)은 `w-full max-w-...`로 축소돼 텍스트와 겹치거나 삐져나오지 않게 조정.
+- `/write`, `/posts/[id]/edit`, `/login`, `/signup`:
+  - 폼 좌우 패딩 `px-4`, 이미지 3장 미리보기 썸네일은 모바일 `grid-cols-3 gap-2`.
+  - 제출 버튼은 모바일에서 풀와이드(`w-full sm:w-auto`).
+- `/posts/[id]` 글 상세:
+  - 드롭캡 크기 모바일 비례 축소(`text-4xl sm:text-5xl`), 본문 `text-[15px] leading-8`로 읽기 편하게.
+  - 긴 URL·영문 단어가 화면을 뚫고 나가지 않게 `break-words [overflow-wrap:anywhere]`.
+  - 이미지 라이트박스 모달은 모바일에서 화면 안에 딱 맞게(`max-h-[80dvh] object-contain`) + 탭하면 닫기.
+- `/mypage`, `/admin`:
+  - 가로로 넘치는 `<table>`이 있다면 모바일(`md:hidden`)에서는 **세로 카드 리스트**로 전환해 한눈에 제목·상태 배지·`승인`/`숨김`/`삭제` 버튼이 눌리게 배치.
+
+### [5. 완료 확인]
+
+- `npm run build` 실행해 타입·빌드 에러 0개 확인하고, 수정한 핵심 파일 목록과 변경 요약 알려 줘.

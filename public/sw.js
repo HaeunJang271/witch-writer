@@ -31,7 +31,7 @@ async function open(url) {
   // 관리 화면이 열려 있으면 그 탭을 쓴다. 글을 쓰거나 고치던 탭은 내용이 사라지므로 건드리지 않는다.
   const tab =
     tabs.find((t) => path(t) === target.pathname) ??
-    tabs.find((t) => !/^\/(write|manage)(\/|$)/.test(path(t)));
+    tabs.find((t) => !/^\/(write|mypage)(\/|$)|\/edit\/?$/.test(path(t)));
   if (tab) {
     try {
       const moved = await tab.navigate(target.href);

@@ -2,6 +2,7 @@
 
 import { Heart, Link2, PenLine, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { DeleteDialog } from "./DeleteDialog";
 
@@ -39,7 +40,19 @@ function subscribe(notify: () => void) {
   };
 }
 
-export function PostActions({ id, likes }: { id: string; likes: number }) {
+/** mine: 로그인한 사람이 쓴 글일 때만 수정·삭제를 보여 준다. 권한은 API가 다시 확인한다. */
+export function PostActions({
+  id,
+  title,
+  likes,
+  mine,
+}: {
+  id: string;
+  title: string;
+  likes: number;
+  mine: boolean;
+}) {
+  const router = useRouter();
   const liked = useSyncExternalStore(
     subscribe,
     () => likedHere.has(id) || readLiked().includes(id),
@@ -98,19 +111,29 @@ export function PostActions({ id, likes }: { id: string; likes: number }) {
           <Link2 size={17} strokeWidth={1.25} aria-hidden="true" />
           링크 복사
         </button>
-        <Link href={`/manage/${id}`} className="btn btn-line max-sm:px-4">
-          <PenLine size={16} strokeWidth={1.25} aria-hidden="true" />
-          수정
-        </Link>
-        <button type="button" onClick={() => setDeleting(true)} className="btn btn-line max-sm:px-4">
-          <Trash2 size={16} strokeWidth={1.25} aria-hidden="true" />
-          삭제
-        </button>
+        {mine && (
+          <>
+            <Link href={`/posts/${id}/edit`} className="btn btn-line max-sm:px-4">
+              <PenLine size={16} strokeWidth={1.25} aria-hidden="true" />
+              수정
+            </Link>
+            <button type="button" onClick={() => setDeleting(true)} className="btn btn-line max-sm:px-4">
+              <Trash2 size={16} strokeWidth={1.25} aria-hidden="true" />
+              삭제
+            </button>
+          </>
+        )}
       </div>
       <p role="status" className="mt-4 min-h-7 text-[0.9375rem] text-ash">
         {message}
       </p>
-      {deleting && <DeleteDialog id={id} onClose={() => setDeleting(false)} />}
+      {deleting && (
+        <DeleteDialog
+          post={{ id, title }}
+          onClose={() => setDeleting(false)}
+          onDeleted={() => router.replace("/")}
+        />
+      )}
     </div>
   );
 }

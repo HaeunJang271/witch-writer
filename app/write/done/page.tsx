@@ -1,46 +1,36 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
-import { ManageLink } from "@/components/ManageLink";
 import { ArchFrame, VineLine } from "@/components/NouveauOrnaments";
-import { isUuid } from "@/lib/validation";
 
 export const metadata: Metadata = {
   title: "접수 완료",
   robots: { index: false, follow: false },
 };
 
-type Props = PageProps<"/write/done">;
-
-export default function WriteDonePage({ searchParams }: Props) {
+export default function WriteDonePage() {
   return (
-    <div className="mx-auto max-w-3xl pt-10 sm:pt-14">
+    <div className="mx-auto max-w-3xl pt-6 sm:pt-14">
       <ArchFrame>
-        <VineLine className="mx-auto max-w-full" />
-        <h1 className="mt-6 font-title text-[1.75rem] leading-snug sm:text-4xl">
+        <VineLine className="mx-auto" />
+        <h1 className="mt-6 font-title text-2xl leading-snug sm:text-4xl">
           기록이 서가에 접수되었습니다
         </h1>
         <p className="mx-auto mt-5 max-w-md text-ash">
-          운영자 검수 후 공개 목록에 올라갑니다. 수정·삭제가 필요할 때를 위해 아래 관리 링크와
-          작성 시 입력한 4자리 PIN을 보관해 주세요.
+          운영자 검수 후 공개 목록에 올라갑니다. 진행 상태 확인과 수정·삭제는{" "}
+          <Link href="/mypage" className="link-inline">
+            내 서재
+          </Link>
+          에서 할 수 있습니다.
         </p>
-        <Suspense fallback={<div className="min-h-48" />}>
-          <OwnLink searchParams={searchParams} />
-        </Suspense>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link href="/" className="btn btn-solid">
+        <div className="mt-9 flex flex-wrap justify-center gap-3">
+          <Link href="/" className="btn btn-solid w-full sm:w-auto">
             목록으로 돌아가기
           </Link>
-          <Link href="/write" className="btn btn-line">
+          <Link href="/write" className="btn btn-line w-full sm:w-auto">
             다른 글 남기기
           </Link>
         </div>
       </ArchFrame>
     </div>
   );
-}
-
-async function OwnLink({ searchParams }: Pick<Props, "searchParams">) {
-  const { id } = await searchParams;
-  return isUuid(id) ? <ManageLink id={id} /> : null;
 }

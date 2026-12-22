@@ -53,9 +53,9 @@ export function ModalCard({
     <Modal
       onClose={onClose}
       aria-labelledby={id}
-      className="m-auto w-[calc(100%-2.5rem)] max-w-sm rounded-[2px] border border-brass bg-paper text-ink backdrop:bg-ink/40"
+      className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto overscroll-contain rounded-[2px] border border-brass bg-paper text-ink backdrop:bg-ink/40"
     >
-      <div className="relative px-7 pt-12 pb-7 text-center">
+      <div className="relative px-5 pt-12 pb-6 sm:px-7 sm:pb-7 text-center">
         <CardArch className="absolute top-2 left-1/2 -translate-x-1/2" />
         <h2 id={id} className="font-title text-2xl">
           {title}

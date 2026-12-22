@@ -13,10 +13,12 @@ export type Post = {
 
 export type PostStatus = "pending" | "approved";
 
-/** 작성자가 PIN으로 연 글 */
-export type ManagedPost = Post & { status: PostStatus };
+/** 작성자 본인에게 보여 주는 글 */
+export type OwnPost = Post & { status: PostStatus };
 
 /** 관리자 목록의 글. edited_at은 작성자가 고친 시각 */
-export type AdminPost = ManagedPost & { edited_at: string | null };
+export type AdminPost = OwnPost & { edited_at: string | null };
+
+export type Profile = { nickname: string; bio: string | null; sns_link: string | null };
 
 export type SortKey = "latest" | "likes";

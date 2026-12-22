@@ -1,4 +1,4 @@
-export const FEED_GRID = "grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7";
+export const FEED_GRID = "grid grid-cols-1 gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7";
 
 export function FeedSkeleton() {
   return (
@@ -6,7 +6,7 @@ export function FeedSkeleton() {
       <span className="sr-only">글을 불러오는 중입니다.</span>
       <div aria-hidden="true" className={FEED_GRID}>
         {Array.from({ length: 6 }, (_, i) => (
-          <div key={i} className="rounded-[2px] border border-silver-soft bg-paper px-6 pt-9 pb-5">
+          <div key={i} className="rounded-[2px] border border-silver-soft bg-paper p-4 pt-9 sm:p-6 sm:pt-10">
             <div className="skeleton h-3 w-20" />
             <div className="skeleton mt-5 h-6 w-3/4" />
             <div className="skeleton mt-5 h-3" />
@@ -21,7 +21,7 @@ export function FeedSkeleton() {
 
 export function PostSkeleton() {
   return (
-    <div role="status" className="mx-auto max-w-3xl pt-10 sm:pt-14">
+    <div role="status" className="mx-auto max-w-3xl pt-6 sm:pt-14">
       <span className="sr-only">글을 불러오는 중입니다.</span>
       <div aria-hidden="true">
         <div className="flex h-72 flex-col items-center justify-end gap-5 border border-silver-soft pb-12">

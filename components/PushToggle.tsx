@@ -170,7 +170,7 @@ export function PushToggle({ secret }: { secret: string }) {
     });
 
   const Icon = status === "on" ? Bell : BellOff;
-  const button = "btn btn-line min-h-11 px-4 text-sm";
+  const button = "btn btn-line min-h-11 px-4 text-sm max-sm:px-2";
   const note = message || HINTS[status];
 
   return (
@@ -184,7 +184,7 @@ export function PushToggle({ secret }: { secret: string }) {
           </span>
         </p>
         {(status === "on" || status === "off") && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex gap-2 max-sm:w-full max-sm:*:flex-1">
             {status === "on" && (
               <button type="button" onClick={test} disabled={busy} className={button}>
                 테스트 알림 보내기

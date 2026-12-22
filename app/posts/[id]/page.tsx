@@ -6,7 +6,9 @@ import { PostArticle } from "@/components/PostArticle";
 import { SITE } from "@/components/SiteHeader";
 import { PostSkeleton } from "@/components/Skeletons";
 import { excerpt } from "@/lib/format";
+import { getOwnPost } from "@/lib/own-posts";
 import { getPost } from "@/lib/posts";
+import { getUser } from "@/lib/supabase-server";
 
 type Props = PageProps<"/posts/[id]">;
 
@@ -47,12 +49,25 @@ export default function PostPage({ params }: Props) {
   );
 }
 
+async function isMine(id: string): Promise<boolean> {
+  const user = await getUser();
+  if (!user) return false;
+  try {
+    return Boolean(await getOwnPost(user.id, id));
+  } catch (error) {
+    // 확인하지 못해도 글은 읽을 수 있게 한다.
+    console.error("[isMine]", error instanceof Error ? error.message : error);
+    return false;
+  }
+}
+
 async function PostView({ params }: Pick<Props, "params">) {
-  const post = await getPost((await params).id);
+  const { id } = await params;
+  const [post, mine] = await Promise.all([getPost(id), isMine(id)]);
   if (!post) notFound();
   return (
     <PostArticle post={post}>
-      <PostActions id={post.id} likes={post.likes} />
+      <PostActions id={post.id} title={post.title} likes={post.likes} mine={mine} />
     </PostArticle>
   );
 }

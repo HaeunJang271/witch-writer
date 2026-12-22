@@ -1,6 +1,6 @@
--- 마법학교의 그리모어 전체 스키마 (4단계까지 반영).
+-- 마법학교의 그리모어 전체 스키마 (5단계까지 반영).
 -- 새 프로젝트라면 Supabase 대시보드 > SQL Editor에서 이 파일만 한 번 실행하세요.
--- 이미 1단계 스키마를 쓰고 있다면 대신 stage2.sql, stage3.sql, stage4.sql을 순서대로 실행하세요.
+-- 이미 1단계 스키마를 쓰고 있다면 대신 stage2.sql, stage3.sql, stage4.sql, stage5.sql을 순서대로 실행하세요.
 
 CREATE TABLE posts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -10,7 +10,8 @@ CREATE TABLE posts (
   author_link TEXT,
   category TEXT NOT NULL,
   tags TEXT[] DEFAULT '{}',
-  delete_pin_hash TEXT NOT NULL,
+  delete_pin_hash TEXT, -- 1~4단계의 PIN 방식에서 쓰던 컬럼. 지금은 쓰지 않는다.
+  author_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved')),
   image_urls TEXT[] DEFAULT '{}',
   likes INT NOT NULL DEFAULT 0,
@@ -20,11 +21,15 @@ CREATE TABLE posts (
 );
 
 CREATE INDEX idx_posts_status_created ON posts (status, created_at DESC);
+CREATE INDEX idx_posts_author_id ON posts (author_id);
 
 ALTER TABLE posts ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Anyone can read approved posts"
   ON posts FOR SELECT USING (status = 'approved');
+
+CREATE POLICY "Authors can read own posts"
+  ON posts FOR SELECT USING (auth.uid() = author_id);
 
 CREATE POLICY "Anyone can insert pending posts"
   ON posts FOR INSERT WITH CHECK (status = 'pending');
@@ -33,6 +38,7 @@ CREATE POLICY "Anyone can insert pending posts"
 -- RLS는 행만 거르고 컬럼은 거르지 못합니다. anon 키는 브라우저에 공개되므로,
 -- 권한을 좁히지 않으면 누구나 REST API로 delete_pin_hash를 읽거나
 -- 서버 검증을 건너뛰고 글을 직접 넣을 수 있습니다.
+-- author_id도 뺐습니다. 필명을 바꿔 쓴 글들이 한 사람의 글로 묶여 보이기 때문입니다.
 -- 그래서 공개 역할에는 안전한 컬럼의 SELECT만 주고, 쓰기는 service_role만 합니다.
 REVOKE ALL ON posts FROM PUBLIC, anon, authenticated;
 GRANT SELECT (
@@ -40,6 +46,27 @@ GRANT SELECT (
   category, tags, image_urls, status, likes, created_at
 ) ON posts TO anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON posts TO service_role;
+
+-- 회원 프로필
+CREATE TABLE profiles (
+  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  nickname TEXT NOT NULL,
+  bio TEXT,
+  sns_link TEXT,
+  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public can read profiles" ON profiles FOR SELECT USING (true);
+CREATE POLICY "Users can update own profile" ON profiles FOR UPDATE USING (auth.uid() = id);
+CREATE POLICY "Users can insert own profile" ON profiles FOR INSERT WITH CHECK (auth.uid() = id);
+
+-- 정책만으로는 누구나 자기 role을 'admin'으로 바꾸거나 서버 검증 없이 값을 넣을 수 있습니다.
+-- 그래서 공개 역할에는 role을 뺀 컬럼의 SELECT만 주고, 쓰기는 서버(service_role)만 합니다.
+REVOKE ALL ON profiles FROM PUBLIC, anon, authenticated;
+GRANT SELECT (id, nickname, bio, sns_link, created_at) ON profiles TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON profiles TO service_role;
 
 -- 관리자 기기의 푸시 알림 구독
 CREATE TABLE push_subscriptions (
