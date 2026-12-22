@@ -1,0 +1,75 @@
+-- 마법학교의 그리모어 전체 스키마 (4단계까지 반영).
+-- 새 프로젝트라면 Supabase 대시보드 > SQL Editor에서 이 파일만 한 번 실행하세요.
+-- 이미 1단계 스키마를 쓰고 있다면 대신 stage2.sql, stage3.sql, stage4.sql을 순서대로 실행하세요.
+
+CREATE TABLE posts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title TEXT NOT NULL,
+  content TEXT NOT NULL,
+  author_name TEXT NOT NULL DEFAULT '익명의 마녀',
+  author_link TEXT,
+  category TEXT NOT NULL,
+  tags TEXT[] DEFAULT '{}',
+  delete_pin_hash TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved')),
+  image_urls TEXT[] DEFAULT '{}',
+  likes INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  -- 작성자가 글을 고친 시각. 고친 적이 없으면 NULL.
+  edited_at TIMESTAMPTZ
+);
+
+CREATE INDEX idx_posts_status_created ON posts (status, created_at DESC);
+
+ALTER TABLE posts ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Anyone can read approved posts"
+  ON posts FOR SELECT USING (status = 'approved');
+
+CREATE POLICY "Anyone can insert pending posts"
+  ON posts FOR INSERT WITH CHECK (status = 'pending');
+
+-- 테이블·컬럼 권한
+-- RLS는 행만 거르고 컬럼은 거르지 못합니다. anon 키는 브라우저에 공개되므로,
+-- 권한을 좁히지 않으면 누구나 REST API로 delete_pin_hash를 읽거나
+-- 서버 검증을 건너뛰고 글을 직접 넣을 수 있습니다.
+-- 그래서 공개 역할에는 안전한 컬럼의 SELECT만 주고, 쓰기는 service_role만 합니다.
+REVOKE ALL ON posts FROM PUBLIC, anon, authenticated;
+GRANT SELECT (
+  id, title, content, author_name, author_link,
+  category, tags, image_urls, status, likes, created_at
+) ON posts TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON posts TO service_role;
+
+-- 관리자 기기의 푸시 알림 구독
+CREATE TABLE push_subscriptions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  endpoint TEXT UNIQUE NOT NULL,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- RLS 정책 없음 = 브라우저/anon 접근 완전 차단 (서버 service_role만 접근)
+ALTER TABLE push_subscriptions ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON push_subscriptions FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON push_subscriptions TO service_role;
+
+-- 첨부 이미지 Storage 버킷
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('post-images', 'post-images', true)
+ON CONFLICT (id) DO NOTHING;
+
+-- 공감 수 증가 (동시 요청에도 누락되지 않도록 DB에서 원자적으로 처리)
+CREATE FUNCTION increment_post_likes(post_id UUID)
+RETURNS INT
+LANGUAGE sql
+SET search_path = ''
+AS $$
+  UPDATE public.posts
+     SET likes = likes + 1
+   WHERE id = post_id AND status = 'approved'
+  RETURNING likes;
+$$;
+
+REVOKE EXECUTE ON FUNCTION increment_post_likes(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION increment_post_likes(UUID) TO service_role;

@@ -1,0 +1,160 @@
+@import "tailwindcss";
+
+:root {
+  --alabaster: #faf9f6;
+  --paper: #ffffff;
+  --silver: #d5d0c6;
+  --silver-soft: #e8e3da;
+  --ink: #1c1b1a;
+  --ash: #666058;
+  --brass: #9e824b; /* 장식 선 전용. 본문 글자색으로 쓰지 않는다. */
+  --oxblood: #3b1e26;
+}
+
+@theme inline {
+  --color-alabaster: var(--alabaster);
+  --color-paper: var(--paper);
+  --color-silver: var(--silver);
+  --color-silver-soft: var(--silver-soft);
+  --color-ink: var(--ink);
+  --color-ash: var(--ash);
+  --color-brass: var(--brass);
+  --color-oxblood: var(--oxblood);
+
+  --font-sans: "Pretendard Variable", Pretendard, "Noto Sans KR", system-ui, sans-serif;
+  --font-title: var(--font-gowun), "Noto Serif KR", serif;
+  --font-display: var(--font-cormorant), var(--font-gowun), serif;
+}
+
+@layer base {
+  html {
+    background: var(--alabaster);
+    color: var(--ink);
+    color-scheme: light;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    line-height: 1.7;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: var(--oxblood);
+    color: var(--alabaster);
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--oxblood);
+    outline-offset: 3px;
+  }
+
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+}
+
+@utility double-rule-t {
+  border-top: 3px double var(--silver);
+}
+
+@utility double-rule-b {
+  border-bottom: 3px double var(--silver);
+}
+
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.5rem;
+  border: 1px solid var(--ink);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  transition:
+    background-color 200ms,
+    border-color 200ms,
+    color 200ms;
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+@utility btn-solid {
+  background: var(--ink);
+  color: var(--alabaster);
+  &:hover:not(:disabled) {
+    background: var(--oxblood);
+    border-color: var(--oxblood);
+  }
+}
+
+@utility btn-line {
+  background: var(--paper);
+  border-color: var(--silver);
+  &:hover:not(:disabled) {
+    border-color: var(--brass);
+  }
+}
+
+@utility field {
+  width: 100%;
+  min-height: 3.125rem;
+  padding: 0.625rem 0.875rem;
+  background: var(--paper);
+  border: 1px solid var(--silver);
+  border-radius: 0;
+  font-size: 1rem;
+  transition: border-color 200ms;
+  &::placeholder {
+    color: var(--ash);
+    opacity: 0.8;
+  }
+  &:hover,
+  &:focus {
+    border-color: var(--brass);
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--oxblood);
+  }
+}
+
+@utility dropcap {
+  display: flow-root;
+  &::first-letter {
+    float: left;
+    font-family: var(--font-display);
+    font-size: 4.1em;
+    line-height: 0.86;
+    padding: 0.06em 0.12em 0 0;
+    color: var(--oxblood);
+  }
+}
+
+@utility skeleton {
+  background: var(--silver-soft);
+  animation: breathe 1.8s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

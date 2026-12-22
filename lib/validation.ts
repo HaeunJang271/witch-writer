@@ -1,0 +1,113 @@
+import { CATEGORIES, DEFAULT_AUTHOR, LIMITS } from "./constants";
+import { imageNameFromUrl, MAX_IMAGES } from "./images";
+
+/** 작성 폼과 POST /api/posts가 함께 쓰는 검증. */
+export type PostField =
+  | "title"
+  | "category"
+  | "author_name"
+  | "author_link"
+  | "tags"
+  | "content"
+  | "image_urls"
+  | "pin";
+
+export type FieldErrors = Partial<Record<PostField, string>>;
+
+export type PostInput = {
+  title: string;
+  category: string;
+  author_name: string;
+  author_link: string | null;
+  tags: string[];
+  content: string;
+  image_urls: string[];
+  pin: string;
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const isUuid = (value: unknown): value is string =>
+  typeof value === "string" && UUID.test(value);
+
+export const isPin = (value: unknown): value is string =>
+  typeof value === "string" && /^[0-9]{4}$/.test(value);
+
+// Postgres TEXT는 NUL 문자를 저장하지 못한다.
+const text = (value: unknown) =>
+  typeof value === "string" ? value.replaceAll("\0", "") : "";
+
+function parseTags(raw: string): string[] {
+  const tags = raw
+    .split(",")
+    .map((tag) => tag.trim().replace(/^#+/, "").replace(/[%*"\\{}]/g, "").trim())
+    .filter(Boolean);
+  return [...new Set(tags)];
+}
+
+function isHttpUrl(value: string): boolean {
+  try {
+    return ["http:", "https:"].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}
+
+export function validatePost(
+  body: Record<string, unknown>,
+): { ok: true; value: PostInput } | { ok: false; errors: FieldErrors } {
+  const title = text(body.title).trim();
+  const category = text(body.category);
+  const author = text(body.author_name).trim();
+  const link = text(body.author_link).trim();
+  const tags = parseTags(text(body.tags));
+  const content = text(body.content).replace(/\r\n?/g, "\n").trim();
+  const images: unknown[] = Array.isArray(body.image_urls) ? body.image_urls : [];
+  const errors: FieldErrors = {};
+
+  if (!title) errors.title = "제목을 적어 주세요.";
+  else if (title.length > LIMITS.title)
+    errors.title = `제목은 ${LIMITS.title}자까지 쓸 수 있습니다.`;
+
+  if (!CATEGORIES.some((c) => c.label === category))
+    errors.category = "카테고리를 골라 주세요.";
+
+  if (author.length > LIMITS.author)
+    errors.author_name = `닉네임은 ${LIMITS.author}자까지 쓸 수 있습니다.`;
+
+  if (link && !isHttpUrl(link))
+    errors.author_link = "http:// 또는 https://로 시작하는 주소를 적어 주세요.";
+  else if (link.length > LIMITS.link)
+    errors.author_link = `링크는 ${LIMITS.link}자까지 쓸 수 있습니다.`;
+
+  if (tags.length > LIMITS.tags)
+    errors.tags = `태그는 ${LIMITS.tags}개까지 달 수 있습니다.`;
+  else if (tags.some((tag) => tag.length > LIMITS.tag))
+    errors.tags = `태그 하나는 ${LIMITS.tag}자까지 쓸 수 있습니다.`;
+
+  if (!content) errors.content = "본문을 적어 주세요.";
+  else if (content.length > LIMITS.content)
+    errors.content = `본문은 ${LIMITS.content.toLocaleString("ko-KR")}자까지 쓸 수 있습니다.`;
+
+  if (images.length > MAX_IMAGES)
+    errors.image_urls = `이미지는 ${MAX_IMAGES}장까지 올릴 수 있습니다.`;
+  else if (!images.every(imageNameFromUrl))
+    errors.image_urls = "이미지 주소가 올바르지 않습니다. 이미지를 다시 골라 주세요.";
+
+  if (!isPin(body.pin)) errors.pin = "숫자 4자리를 적어 주세요.";
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return {
+    ok: true,
+    value: {
+      title,
+      category,
+      author_name: author || DEFAULT_AUTHOR,
+      author_link: link || null,
+      tags,
+      content,
+      image_urls: [...new Set(images as string[])],
+      pin: body.pin as string,
+    },
+  };
+}
