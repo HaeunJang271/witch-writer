@@ -4,7 +4,7 @@
 
 마녀들의 글을 모으는 공개 아카이브 웹앱. Next.js 16 (App Router, TypeScript, Tailwind CSS 4) + Supabase.
 
-이 문서의 앞부분은 작업 메모, 뒷부분은 사용자가 준 단계별 요구사항 원문이다. 단계끼리 다르면 뒤 단계가 우선한다 (사이트 이름은 2단계, 글 공개 방식과 `/write` 안내 문구는 3단계에서, 글쓰기·수정·삭제 권한은 5단계에서 PIN 대신 로그인으로 바뀌었다). 둘이 어긋나면 요구사항 원문을 우선하고, 일부러 다르게 한 곳은 "원문에 더한 결정"에 적는다.
+이 문서의 앞부분은 작업 메모, 뒷부분은 사용자가 준 단계별 요구사항 원문이다. 단계끼리 다르면 뒤 단계가 우선한다 (사이트 이름은 2단계, 글 공개 방식과 `/write` 안내 문구는 3단계에서, 글쓰기·수정·삭제 권한은 5단계에서 PIN 대신 로그인으로 바뀌었다. 사전 승인제는 7단계에서 없앴다). 둘이 어긋나면 요구사항 원문을 우선하고, 일부러 다르게 한 곳은 "원문에 더한 결정"에 적는다.
 
 ## 명령
 
@@ -20,8 +20,8 @@
 - `lib/validation.ts`: 작성 폼과 API가 함께 쓰는 검증
 - `lib/posts.ts`: 공개 글 조회. 응답에 내보내도 되는 컬럼 목록 `PUBLIC_COLUMNS`
 - `lib/images.ts` / `lib/prepare-image.ts` / `lib/image-cleanup.ts`: 이미지 규칙 / 브라우저에서 줄이기 / Storage 정리
+- `lib/comments.ts`, `components/Comment*.tsx`, `app/api/posts/[id]/comments`, `app/api/comments/[id]`: 댓글. 관리자용은 `components/AdminComments.tsx`, `app/api/admin/comments`
 - `components/PostArticle.tsx`: 공개 상세 페이지의 글 화면
-- `app/write/done`: 접수 완료 화면
 - `proxy.ts`: 세션 쿠키 갱신, 비로그인 접근을 `/login`으로 보내기
 - `lib/supabase-server.ts`: 요청한 사람의 세션 클라이언트와 `getUser()`. `lib/supabase-browser.ts`: 로그인·가입·로그아웃 전용
 - `lib/profile.ts`: 프로필 읽기(없으면 생성). `lib/own-posts.ts`: 내 글 조회, 수정·삭제 API의 권한 확인
@@ -34,7 +34,7 @@
 - `app/manifest.ts`, `public/admin.webmanifest`, `public/icon-*.png`: PWA 설정과 아이콘
 - `components/Modal.tsx`: 모든 모달의 바탕
 - `lib/admin-client.ts`, `components/Admin*.tsx`: `/admin` 화면
-- `supabase/schema.sql`: 새 프로젝트용 전체 스키마. `stage2.sql`~`stage5.sql`: 이미 운영 중인 DB용 변경분. DB를 바꿀 때는 `stage6.sql`처럼 새 파일을 더하고 `schema.sql`에도 반영한다.
+- `supabase/schema.sql`: 새 프로젝트용 전체 스키마. `stage2.sql`~`stage6.sql`: 이미 운영 중인 DB용 변경분. DB를 바꿀 때는 `stage7.sql`처럼 새 파일을 더하고 `schema.sql`에도 반영한다.
 - `lib/secrets.ts`: 비밀값 비교
 - `lib/supabase.ts` (anon) / `lib/supabase-admin.ts` (service_role, 서버 전용. `getUser()`로 확인한 사용자 id로만 내 글을 조회한다)
 
@@ -43,24 +43,24 @@
 - **DB 권한**: 원문의 RLS 정책만으로는 공개 anon 키로 `delete_pin_hash`를 읽고 서버 검증 없이 글을 넣을 수 있다. 정책은 원문대로 두되 `schema.sql`에서 anon/authenticated 권한을 안전한 컬럼의 SELECT로 좁혔다. 쓰기는 service_role만 한다. `posts`에 공개 컬럼을 추가하면 `schema.sql`의 GRANT와 `PUBLIC_COLUMNS`에도 추가한다.
 - **공감 수**: 동시 요청에도 맞도록 DB 함수 `increment_post_likes`로 올린다.
 - **횟수 제한**: `lib/rate-limit.ts`는 프로세스 메모리 기준이다. 서버리스에서는 인스턴스마다 따로 센다.
-- **사전 승인제**: `POST /api/posts`가 항상 `pending`으로 저장한다. 공개 조회(`lib/posts.ts`)는 모두 `approved`만 읽고 RLS도 같은 조건으로 막는다. `GET /api/posts`는 없다. 목록은 서버 컴포넌트가 직접 조회한다.
+- **바로 공개 (7단계)**: `POST /api/posts`가 항상 `approved`로 저장한다. `pending`은 이제 "운영자가 숨김"이라는 뜻이다. DB의 기본값과 정책은 그대로 두었다. 공개 조회(`lib/posts.ts`)는 모두 `approved`만 읽고 RLS도 같은 조건으로 막는다. `GET /api/posts`는 없다. 목록은 서버 컴포넌트가 직접 조회한다.
 - **image_urls 권한**: 2단계 원문 SQL에는 없지만 `GRANT SELECT (image_urls)`가 있어야 anon이 목록을 읽는다. `stage2.sql`에 넣었다.
 - **이미지 위치 정보**: 익명 글이라 EXIF GPS가 새지 않도록 브라우저에서 JPEG로 다시 그려(긴 변 2000px) 올린다. API를 직접 호출한 업로드에는 적용되지 않는다.
 - **이미지 주소 검증**: `image_urls`는 우리 버킷의 URL만 받는다. 글을 지울 때 다른 글이 쓰는 이미지는 남긴다.
-- **대기 글 미리보기**: 공개 주소에서는 보이지 않으므로 `/admin` 목록에서 제목을 눌러 펼쳐 본다.
-- **접수 완료 화면**: `/write` 안에서 바꾸지 않고 `/write/done`으로 이동한다. Cache Components가 페이지 상태를 보존해서, 다시 글을 쓰러 왔을 때 완료 화면이 남는 것을 막는다.
-- **하단 안내 문구**: 3단계 문구가 1단계 문구의 내용을 포함하므로 바꿔 넣었다.
+- **숨긴 글 미리보기**: 공개 주소에서는 보이지 않으므로 `/admin` 목록에서 제목을 눌러 펼쳐 본다.
+- **올린 뒤 이동**: 접수 완료 화면을 없애고 올린 글로 바로 이동한다.
+- **하단 안내 문구**: 바로 공개되고 문제 있는 글은 숨기거나 삭제할 수 있다고 알린다.
 - **PIN 제거**: 5단계 시점에 글이 하나도 없어 PIN 방식(`/manage`, PIN 검증)을 모두 없앴다. `delete_pin_hash` 컬럼만 비워 둔 채 남아 있다.
 - **`proxy.ts`**: 원문의 `middleware.ts`는 Next 16에서 폐기 예정이라 새 이름을 썼다. 화면 이동용 확인일 뿐이고, 권한은 페이지와 API가 `getUser()`로 다시 확인한다.
 - **프로필 권한**: 원문의 정책만으로는 회원이 자기 `role`을 `admin`으로 바꿀 수 있다. 정책은 두되 anon/authenticated에는 `role`을 뺀 SELECT만 주고 쓰기는 서버만 한다. `role`은 아직 어디에도 쓰지 않는다. `/admin`은 계속 `ADMIN_SECRET`으로 연다.
-- **`author_id` 비공개**: 필명으로 쓴 글들이 한 사람의 글로 묶이지 않도록 공개 역할에 SELECT 권한을 주지 않았고 `PUBLIC_COLUMNS`에도 없다.
-- **작성자 이름과 링크**: 프로필 값이 미리 채워지고 글마다 바꿀 수 있다. 이름을 비우면 닉네임을 쓴다. 프로필을 바꿔도 이미 쓴 글은 그대로다.
+- **`author_id` 비공개**: 계정 id는 화면에 필요 없으므로 공개 역할에 SELECT 권한을 주지 않았고 `PUBLIC_COLUMNS`에도 없다.
+- **작성자 이름과 링크**: 글과 댓글의 이름은 항상 프로필 닉네임이다(글마다 다른 이름은 쓸 수 없다). `author_name`에 복사해 두고, 닉네임을 바꾸면 `PATCH /api/profile`이 이미 쓴 글과 댓글도 함께 고친다. 링크는 프로필 값이 미리 채워지고 글마다 바꿀 수 있다.
 - **프로필 생성 시점**: 이메일 인증을 켜면 가입 직후에는 세션이 없다. 값을 user_metadata에 두었다가 확인 링크나 첫 이용 때 다시 검증해서 만든다.
 - **로그인·로그아웃·수정 저장 뒤 새로 불러오기**: 보존된 화면에 다른 상태의 내용이 남지 않게 `location.assign`을 쓴다.
 - **이미지 업로드**: `/api/upload`도 로그인해야 쓸 수 있다.
-- **수정하면 다시 승인**: `PATCH /api/posts/[id]`는 항상 `pending`으로 되돌린다. 승인받은 뒤 내용을 바꿔치기하는 것을 막는다.
-- **보던 내용만 승인**: 관리자가 읽는 사이 작성자가 고치면, 승인 요청의 `edited_at`이 달라져 409로 멈춘다.
-- **알림 발송 시점**: `after()`로 응답을 보낸 뒤 발송한다. 공개 중이던 글을 작성자가 고쳐 대기로 돌아왔을 때도 알린다.
+- **수정과 공개 상태**: `PATCH /api/posts/[id]`는 `status`를 건드리지 않는다. 운영자가 숨긴 글을 작성자가 고쳐서 다시 공개하는 것을 막는다.
+- **보던 내용만 공개**: 숨긴 글을 관리자가 읽는 사이 작성자가 고치면, 공개 요청의 `edited_at`이 달라져 409로 멈춘다.
+- **알림 발송 시점**: `after()`로 응답을 보낸 뒤 발송한다. 공개 중인 글을 작성자가 고쳤을 때도 알린다.
 - **테스트 알림**: 누른 기기에만 보낸다.
 - **관리자용 매니페스트**: iPhone 홈 화면 앱에는 주소창이 없어 `/`에서 시작하면 `/admin`에 갈 수 없다. 그래서 `/admin`에만 `public/admin.webmanifest`(시작 주소 `/admin`)를 연결했다.
 - **알림을 눌렀을 때**: 열린 `/admin` 탭을 먼저 쓴다. `/write`, `/mypage`, 글 수정 탭은 쓰던 글이 사라지므로 옮기지 않고 새 창을 연다.
@@ -70,6 +70,7 @@
 - **가입 여부 비공개**: 재설정 메일을 요청하면 가입한 주소인지와 관계없이 같은 안내를 보여 준다.
 - **모바일 첫 화면의 이름**: 메뉴 바에는 `그리모어`만 있어서 첫 화면 소개 위에 전체 이름을 보여 준다.
 - **넓은 화면의 본문 글자**: `text-[15px] leading-8`은 모바일에만 쓰고 `sm`부터는 기존 17px을 유지한다.
+- **댓글**: 로그인한 회원만 쓰고 바로 공개된다. 이름은 닉네임이고, 그 글을 쓴 사람의 댓글에는 "글쓴이" 표시를 붙인다. `author_id`는 내보내지 않는다. `comments`는 공개 역할의 권한이 전혀 없고 서버만 읽고 쓴다. 불러오지 못해도 글은 보인다.
 - **태그 검색**: 제목·본문은 부분 일치, 태그는 정확히 일치.
 
 ## 주의
@@ -515,3 +516,21 @@ CREATE POLICY "Authors can read own posts"
 ### [5. 완료 확인]
 
 - `npm run build` 실행해 타입·빌드 에러 0개 확인하고, 수정한 핵심 파일 목록과 변경 요약 알려 줘.
+
+---
+
+# 7단계 요구사항 원문 (바로 공개)
+
+"글 운영자 확인 거치지 않고 올라가게 해줘"
+
+---
+
+# 8단계 요구사항 원문 (댓글)
+
+"댓글 기능도 만들어줘"
+
+"보내신 글은 운영자 확인을 거쳐 공개됩니다. 이 언급 지워 그리고 글쓴이 표시 넣어줘"
+
+"닉네임이 나와야지"
+
+"아니 글도 닉네임이 나오고 댓글도 닉네임 + 글쓴이면 글쓴이 표시도"

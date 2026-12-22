@@ -2,7 +2,7 @@ import { fail, readJson } from "@/lib/api";
 import { removeUnusedImages } from "@/lib/image-cleanup";
 import { openOwnPost } from "@/lib/own-posts";
 import { getProfile } from "@/lib/profile";
-import { notifyPending } from "@/lib/push";
+import { notifyAdmin } from "@/lib/push";
 import { isLimited } from "@/lib/rate-limit";
 import type { Profile } from "@/lib/types";
 import { validatePost } from "@/lib/validation";
@@ -14,7 +14,7 @@ const saveFailed = (message: unknown) => {
   return fail(500, "글을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
 };
 
-/** 작성자가 자기 글을 고친다. 고친 글은 반드시 다시 승인을 받는다. */
+/** 작성자가 자기 글을 고친다. 공개 상태는 바꾸지 않으므로, 운영자가 숨긴 글은 고쳐도 숨겨져 있다. */
 export async function PATCH(request: Request, { params }: Context) {
   const opened = await openOwnPost((await params).id);
   if (!opened.ok) return opened.response;
@@ -38,7 +38,7 @@ export async function PATCH(request: Request, { params }: Context) {
 
   const { data, error } = await supabase
     .from("posts")
-    .update({ ...changes, status: "pending", edited_at: new Date().toISOString() })
+    .update({ ...changes, edited_at: new Date().toISOString() })
     .eq("id", post.id)
     .eq("author_id", user.id)
     .select("id, status")
@@ -50,9 +50,9 @@ export async function PATCH(request: Request, { params }: Context) {
     supabase,
     (post.image_urls ?? []).filter((url) => !changes.image_urls.includes(url)),
   );
-  // 이미 대기 중이던 글은 처음 접수할 때 알렸다.
-  if (post.status === "approved")
-    notifyPending({
+  // 숨긴 글은 공개되지 않으므로 알리지 않는다.
+  if (data.status === "approved")
+    notifyAdmin({
       id: post.id,
       title: changes.title,
       authorName: changes.author_name,

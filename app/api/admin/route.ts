@@ -8,7 +8,7 @@ import { isUuid } from "@/lib/validation";
 
 /**
  * 관리 API. 모든 요청에 x-admin-secret 헤더가 필요하다.
- *   GET    ?status=pending|approved&limit=50   목록과 대기 건수(pendingCount)
+ *   GET    ?status=pending|approved&limit=50   목록과 숨긴 글 수(pendingCount)
  *   PATCH  { "id": ..., "status": "approved" | "pending", "edited_at"?: ... }
  *          edited_at을 함께 보내면, 그 뒤로 작성자가 글을 고쳤을 때 409로 멈춘다.
  *   DELETE { "id": ... }                       글과 첨부 이미지 삭제

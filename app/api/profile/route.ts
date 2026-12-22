@@ -42,5 +42,20 @@ export async function PATCH(request: Request) {
     console.error("[PATCH /api/profile]", error.message);
     return fail(500, "프로필을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
   }
+  // 이미 쓴 글과 댓글에도 새 닉네임이 나오게 한다. 실패하면 다시 저장할 때 마저 바뀐다.
+  const renamed = await Promise.all(
+    ["posts", "comments"].map((table) =>
+      supabase
+        .from(table)
+        .update({ author_name: data.nickname })
+        .eq("author_id", user.id)
+        .neq("author_name", data.nickname),
+    ),
+  );
+  const problem = renamed.find((result) => result.error)?.error;
+  if (problem) {
+    console.error("[PATCH /api/profile]", problem.message);
+    return fail(500, "프로필은 저장했지만 이미 쓴 글의 이름을 다 바꾸지 못했습니다. 다시 저장해 주세요.");
+  }
   return Response.json({ profile: data });
 }

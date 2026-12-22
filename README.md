@@ -4,7 +4,7 @@
 
 ## 시작하기
 
-1. [Supabase](https://supabase.com)에서 프로젝트를 만들고, SQL Editor에서 `supabase/schema.sql`을 한 번 실행합니다. 예전 스키마를 이미 실행했다면 대신 `stage2.sql`, `stage3.sql`, `stage4.sql`, `stage5.sql`을 순서대로 실행합니다 (여러 번 실행해도 안전합니다).
+1. [Supabase](https://supabase.com)에서 프로젝트를 만들고, SQL Editor에서 `supabase/schema.sql`을 한 번 실행합니다. 예전 스키마를 이미 실행했다면 대신 `stage2.sql`, `stage3.sql`, `stage4.sql`, `stage5.sql`, `stage6.sql`을 순서대로 실행합니다 (여러 번 실행해도 안전합니다).
 2. `.env.local.example`을 `.env.local`로 복사하고 값을 채웁니다.
    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`: Supabase 프로젝트 설정의 API 항목
    - `ADMIN_SECRET`: 직접 정하는 긴 임의 문자열 (공백 없이 영문·숫자·기호)
@@ -33,9 +33,11 @@ Supabase 대시보드의 Authentication에서 설정합니다.
 
 ## 글 관리
 
-새 글은 모두 승인 대기로 접수되고, 운영자가 승인해야 공개됩니다. `/admin`에서 `ADMIN_SECRET` 값으로 들어가 글을 승인·숨김·삭제합니다. 메뉴에는 링크가 없으니 주소를 직접 입력합니다.
+새 글은 올리는 즉시 공개됩니다. `/admin`에서 `ADMIN_SECRET` 값으로 들어가 글을 숨기거나 다시 공개하거나 삭제합니다. 메뉴에는 링크가 없으니 주소를 직접 입력합니다.
 
-글을 쓰려면 가입해야 합니다. 작성자는 `내 서재`(`/mypage`)에서 자기 글을 고치거나 지웁니다. 고친 글은 다시 승인 대기로 돌아갑니다.
+글을 쓰려면 가입해야 합니다. 작성자는 `내 서재`(`/mypage`)에서 자기 글을 고치거나 지웁니다. 고친 내용은 바로 반영됩니다. 운영자가 숨긴 글은 고쳐도 숨겨진 채로 남습니다.
+
+댓글도 로그인해야 쓸 수 있고 바로 공개됩니다. 글과 댓글에는 프로필 닉네임이 나오고, 그 글을 쓴 사람의 댓글에는 `글쓴이` 표시가 붙습니다. 작성자는 글 화면에서 자기 댓글을 지우고, 운영자는 `/admin`의 댓글 탭에서 지웁니다.
 
 ### 새 글 알림
 
@@ -47,8 +49,10 @@ Supabase 대시보드의 Authentication에서 설정합니다.
 
 | 요청 | 동작 |
 | --- | --- |
-| `GET /api/admin?status=pending` | 목록(`pending` 또는 `approved`)과 대기 건수 |
-| `PATCH /api/admin` `{ "id": "...", "status": "approved" }` | 승인 (`pending`이면 숨김) |
+| `GET /api/admin?status=pending` | 목록(`pending`은 숨긴 글, `approved`는 공개 중)과 숨긴 글 수 |
+| `PATCH /api/admin` `{ "id": "...", "status": "approved" }` | 공개 (`pending`이면 숨김) |
 | `POST /api/admin/push/subscribe` | 기기의 푸시 구독 저장 (`DELETE`는 해제) |
 | `POST /api/admin/push/test` `{ "endpoint": "..." }` | 그 기기에 테스트 알림 |
-| `DELETE /api/admin` `{ "id": "..." }` | 글과 첨부 이미지 삭제 |
+| `DELETE /api/admin` `{ "id": "..." }` | 글과 첨부 이미지, 댓글 삭제 |
+| `GET /api/admin/comments` | 최근 댓글 |
+| `DELETE /api/admin/comments` `{ "id": "..." }` | 댓글 삭제 |

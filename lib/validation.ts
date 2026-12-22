@@ -6,7 +6,6 @@ import { imageNameFromUrl, MAX_IMAGES } from "./images";
 export type PostField =
   | "title"
   | "category"
-  | "author_name"
   | "author_link"
   | "tags"
   | "content"
@@ -54,14 +53,13 @@ function isHttpUrl(value: string): boolean {
 const LINK_FORMAT = "http:// 또는 https://로 시작하는 주소를 적어 주세요.";
 const LINK_LENGTH = `링크는 ${LIMITS.link}자까지 쓸 수 있습니다.`;
 
-/** profile을 주면 닉네임을 비웠거나 링크를 보내지 않았을 때 그 값을 쓴다. */
+/** 작성자 이름은 요청 값이 아니라 항상 profile의 닉네임이다. 링크는 보내지 않았을 때만 profile 값을 쓴다. */
 export function validatePost(
   body: Record<string, unknown>,
   profile?: Profile,
 ): { ok: true; value: PostInput } | { ok: false; errors: FieldErrors } {
   const title = text(body.title).trim();
   const category = text(body.category);
-  const author = text(body.author_name).trim();
   const link = text(body.author_link ?? profile?.sns_link).trim();
   const tags = parseTags(text(body.tags));
   const content = text(body.content).replace(/\r\n?/g, "\n").trim();
@@ -74,9 +72,6 @@ export function validatePost(
 
   if (!CATEGORIES.some((c) => c.label === category))
     errors.category = "카테고리를 골라 주세요.";
-
-  if (author.length > LIMITS.author)
-    errors.author_name = `닉네임은 ${LIMITS.author}자까지 쓸 수 있습니다.`;
 
   if (link && !isHttpUrl(link))
     errors.author_link = LINK_FORMAT;
@@ -102,13 +97,27 @@ export function validatePost(
     value: {
       title,
       category,
-      author_name: author || profile?.nickname || DEFAULT_AUTHOR,
+      author_name: profile?.nickname || DEFAULT_AUTHOR,
       author_link: link || null,
       tags,
       content,
       image_urls: [...new Set(images as string[])],
     },
   };
+}
+
+/** 댓글 폼과 API가 함께 쓴다. */
+export function validateComment(
+  raw: unknown,
+): { ok: true; value: string } | { ok: false; error: string } {
+  const value = text(raw).replace(/\r\n?/g, "\n").trim();
+  if (!value) return { ok: false, error: "댓글을 적어 주세요." };
+  if (value.length > LIMITS.comment)
+    return {
+      ok: false,
+      error: `댓글은 ${LIMITS.comment.toLocaleString("ko-KR")}자까지 쓸 수 있습니다.`,
+    };
+  return { ok: true, value };
 }
 
 export type ProfileErrors = Partial<Record<keyof Profile, string>>;

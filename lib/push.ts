@@ -5,12 +5,12 @@ import { getSupabaseAdmin } from "./supabase-admin";
 
 type Payload = { title: string; body: string; url: string };
 
-type PendingPost = {
+type NoticePost = {
   id: string;
   title: string;
   authorName: string;
   category: string;
-  /** 공개된 글을 작성자가 고쳐서 다시 대기로 돌아온 경우 */
+  /** 공개된 글을 작성자가 고친 경우 */
   edited?: boolean;
 };
 
@@ -63,10 +63,10 @@ async function send(
   return { sent, failed: results.length - sent };
 }
 
-/** 승인을 기다리는 글이 생겼다고 관리자 기기에 알린다. */
-export const sendAdminPendingNotification = (post: PendingPost) =>
+/** 새 글이나 고친 글이 공개되었다고 관리자 기기에 알린다. */
+export const sendAdminPostNotification = (post: NoticePost) =>
   send({
-    title: post.edited ? "고친 글이 승인을 기다립니다" : "새 글이 승인을 기다립니다",
+    title: post.edited ? "공개된 글이 수정되었습니다" : "새 글이 올라왔습니다",
     body: `${post.title}\n${post.authorName} · ${post.category}`,
     url: "/admin",
   });
@@ -77,13 +77,24 @@ export const sendTestNotification = (endpoint: string) =>
     endpoint,
   );
 
-/** 응답을 보낸 뒤에 알린다. 알림이 늦거나 실패해도 글 접수에는 영향이 없다. */
-export function notifyPending(post: PendingPost) {
+/** 응답을 보낸 뒤에 알린다. 알림이 늦거나 실패해도 저장에는 영향이 없다. */
+function sendLater(task: () => Promise<unknown>) {
   after(async () => {
     try {
-      await sendAdminPendingNotification(post);
+      await task();
     } catch (error) {
       console.error("[push]", error instanceof Error ? error.message : error);
     }
   });
 }
+
+export const notifyAdmin = (post: NoticePost) => sendLater(() => sendAdminPostNotification(post));
+
+export const notifyComment = (comment: { title: string; authorName: string; content: string }) =>
+  sendLater(() =>
+    send({
+      title: "새 댓글이 달렸습니다",
+      body: `${comment.authorName}: ${comment.content.slice(0, 80)}\n${comment.title}`,
+      url: "/admin",
+    }),
+  );

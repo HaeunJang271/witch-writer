@@ -17,6 +17,7 @@ export const ALL_CATEGORY_LABEL = "전체";
 export const LIMITS = {
   title: 100,
   content: 20000,
+  comment: 1000,
   author: 30,
   bio: 100,
   link: 300,

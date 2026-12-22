@@ -46,7 +46,7 @@ export function MyPosts({ posts }: { posts: OwnPost[] }) {
                           {post.title}
                         </Link>
                       ) : (
-                        // 대기 글은 공개 주소가 막혀 있어 이 자리에서 펼쳐 본다.
+                        // 숨긴 글은 공개 주소가 막혀 있어 이 자리에서 펼쳐 본다.
                         <button
                           type="button"
                           aria-expanded={open}
@@ -70,7 +70,7 @@ export function MyPosts({ posts }: { posts: OwnPost[] }) {
                           isPublic ? "border-silver text-ink" : "border-oxblood text-oxblood"
                         }`}
                       >
-                        {isPublic ? "공개 중" : "승인 대기"}
+                        {isPublic ? "공개 중" : "숨김"}
                       </span>
                       <span>{post.category}</span>
                       <time dateTime={post.created_at}>{formatDate(post.created_at)}</time>

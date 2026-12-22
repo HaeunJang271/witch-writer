@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { AdminError, adminFetch, saveSecret } from "@/lib/admin-client";
 import { formatDate } from "@/lib/format";
 import type { AdminPost, PostStatus } from "@/lib/types";
+import { AdminComments } from "./AdminComments";
 import { AdminGate } from "./AdminGate";
 import { ModalCard } from "./Modal";
 import { PostPreview } from "./PostPreview";
@@ -13,8 +14,8 @@ import { PushToggle } from "./PushToggle";
 const PAGE = 50;
 
 const TABS: { status: PostStatus; label: string; empty: string }[] = [
-  { status: "pending", label: "승인 대기", empty: "승인을 기다리는 글이 없습니다." },
   { status: "approved", label: "공개 중", empty: "공개 중인 글이 없습니다." },
+  { status: "pending", label: "숨김", empty: "숨긴 글이 없습니다." },
 ];
 
 type Listing = { status: PostStatus; posts: AdminPost[]; hasMore: boolean };
@@ -25,7 +26,8 @@ export function AdminBoard() {
 }
 
 function Board({ secret }: { secret: string }) {
-  const [status, setStatus] = useState<PostStatus>("pending");
+  const [status, setStatus] = useState<PostStatus>("approved");
+  const [comments, setComments] = useState(false);
   const [limit, setLimit] = useState(PAGE);
   const [reload, setReload] = useState(0);
   const [listing, setListing] = useState<Listing | null>(null);
@@ -60,7 +62,7 @@ function Board({ secret }: { secret: string }) {
     try {
       await adminFetch(secret, request);
       setListing((old) => old && { ...old, posts: old.posts.filter((p) => p.id !== post.id) });
-      // 숨기면 대기 건수가 늘고, 대기 글을 승인·삭제하면 줄어든다.
+      // 글을 숨기면 숨긴 글 수가 늘고, 숨긴 글을 공개·삭제하면 줄어든다.
       const change = status === "pending" ? -1 : request.method === "PATCH" ? 1 : 0;
       setPendingCount((n) => (n === null ? n : Math.max(0, n + change)));
       setMessage(`‘${post.title}’ ${done}`);
@@ -78,35 +80,43 @@ function Board({ secret }: { secret: string }) {
   const setPostStatus = (post: AdminPost, next: PostStatus) =>
     act(post, next === "approved" ? "글을 공개했습니다." : "글을 숨겼습니다.", {
       method: "PATCH",
-      body: { id: post.id, status: next, edited_at: post.edited_at },
+      // 공개할 때만 보던 내용과 같은지 확인한다. 숨기는 일은 작성자가 고쳤어도 막지 않는다.
+      body: {
+        id: post.id,
+        status: next,
+        ...(next === "approved" && { edited_at: post.edited_at }),
+      },
     });
 
   const tab = TABS.find((t) => t.status === status)!;
-  const shown = listing?.status === status ? listing : null;
+  const shown = !comments && listing?.status === status ? listing : null;
+  const tabStyle = (active: boolean) =>
+    `min-h-11 min-w-11 text-[0.9375rem] transition-colors ${
+      active
+        ? "text-oxblood underline decoration-brass underline-offset-8"
+        : "text-ash hover:text-ink"
+    }`;
   const button = "btn min-h-11 px-4 text-sm max-md:px-2";
 
   return (
     <>
       <PushToggle secret={secret} />
       <div className="flex flex-wrap items-center justify-between gap-x-6 border-y border-silver py-1.5">
-        <div role="group" aria-label="글 상태" className="flex gap-6">
+        <div role="group" aria-label="관리할 내용" className="flex gap-6">
           {TABS.map(({ status: value, label }) => (
             <button
               key={value}
               type="button"
-              aria-pressed={value === status}
+              aria-pressed={!comments && value === status}
               onClick={() => {
+                setComments(false);
                 setStatus(value);
                 setLimit(PAGE);
                 setMessage("");
                 setOpened(null);
                 setReload((n) => n + 1);
               }}
-              className={`min-h-11 text-[0.9375rem] transition-colors ${
-                value === status
-                  ? "text-oxblood underline decoration-brass underline-offset-8"
-                  : "text-ash hover:text-ink"
-              }`}
+              className={tabStyle(!comments && value === status)}
             >
               {label}
               {value === "pending" && pendingCount !== null && (
@@ -114,6 +124,14 @@ function Board({ secret }: { secret: string }) {
               )}
             </button>
           ))}
+          <button
+            type="button"
+            aria-pressed={comments}
+            onClick={() => setComments(true)}
+            className={tabStyle(comments)}
+          >
+            댓글
+          </button>
         </div>
         <button
           type="button"
@@ -124,9 +142,13 @@ function Board({ secret }: { secret: string }) {
         </button>
       </div>
 
-      <p role="status" className="min-h-14 py-3.5 text-[0.9375rem] text-ash">
-        {message || (shown ? "" : "글을 불러오는 중입니다.")}
-      </p>
+      {comments ? (
+        <AdminComments secret={secret} />
+      ) : (
+        <p role="status" className="min-h-14 py-3.5 text-[0.9375rem] text-ash">
+          {message || (shown ? "" : "글을 불러오는 중입니다.")}
+        </p>
+      )}
 
       {shown && shown.posts.length === 0 && !shown.hasMore && (
         <p className="border-y border-silver-soft py-16 text-center font-title text-xl">
@@ -170,7 +192,7 @@ function Board({ secret }: { secret: string }) {
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-2 max-md:*:flex-1">
-                  {/* 대기 글은 공개 주소가 막혀 있다. 제목을 눌러 이 자리에서 본다. */}
+                  {/* 숨긴 글은 공개 주소가 막혀 있다. 제목을 눌러 이 자리에서 본다. */}
                   {status === "approved" && (
                     <a
                       href={`/posts/${post.id}`}
@@ -190,7 +212,7 @@ function Board({ secret }: { secret: string }) {
                     }
                     className={`${button} ${status === "pending" ? "btn-solid" : "btn-line"}`}
                   >
-                    {status === "pending" ? "승인" : "숨김"}
+                    {status === "pending" ? "공개" : "숨김"}
                   </button>
                   <button
                     type="button"
@@ -221,7 +243,7 @@ function Board({ secret }: { secret: string }) {
       {deleting && (
         <ModalCard title="글을 삭제할까요?" onClose={() => setDeleting(null)}>
           <p className="mt-3 text-[0.9375rem] text-ash">
-            ‘{deleting.title}’ 글과 첨부 이미지를 지웁니다. 되돌릴 수 없습니다.
+            ‘{deleting.title}’ 글과 첨부 이미지, 댓글을 지웁니다. 되돌릴 수 없습니다.
           </p>
           <div className="mt-7 grid grid-cols-2 gap-3">
             <button type="button" onClick={() => setDeleting(null)} className="btn btn-line px-3">

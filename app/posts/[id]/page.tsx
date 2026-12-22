@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { CommentSection } from "@/components/CommentSection";
 import { PostActions } from "@/components/PostActions";
 import { PostArticle } from "@/components/PostArticle";
 import { SITE } from "@/components/SiteHeader";
@@ -68,6 +69,9 @@ async function PostView({ params }: Pick<Props, "params">) {
   return (
     <PostArticle post={post}>
       <PostActions id={post.id} title={post.title} likes={post.likes} mine={mine} />
+      <Suspense fallback={<div className="skeleton mt-10 min-h-40" />}>
+        <CommentSection postId={post.id} />
+      </Suspense>
     </PostArticle>
   );
 }

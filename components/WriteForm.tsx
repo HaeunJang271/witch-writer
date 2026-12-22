@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { type FormEvent, useId, useState } from "react";
 import { CATEGORIES, LIMITS } from "@/lib/constants";
 import type { OwnPost, Profile } from "@/lib/types";
@@ -23,7 +22,6 @@ async function uploadImage(blob?: Blob): Promise<string> {
 
 /** 새 글 작성. post를 주면 그 글을 고친다. */
 export function WriteForm({ profile, post }: { profile: Profile; post?: OwnPost }) {
-  const router = useRouter();
   const formId = useId();
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState("");
@@ -71,14 +69,10 @@ export function WriteForm({ profile, post }: { profile: Profile; post?: OwnPost 
         );
         return;
       }
-      // 새로 불러와 예전 내용이 남은 화면을 비운다.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      if (post) return window.location.assign("/mypage?saved=1");
-      // 화면이 숨겨진 채 보존될 수 있으므로, 다음 글을 위해 비워 둔다.
-      form.reset();
-      images.forEach((image) => URL.revokeObjectURL(image.preview));
-      setImages([]);
-      router.push("/write/done");
+      // 새로 불러와 쓰던 내용과 예전 목록이 남은 화면을 비운다. 숨긴 글은 공개 주소가 막혀 있다.
+      window.location.assign(
+        result.status === "approved" ? `/posts/${result.id}` : "/mypage?saved=1",
+      );
     } catch (error) {
       setMessage(
         error instanceof UploadError
@@ -116,33 +110,17 @@ export function WriteForm({ profile, post }: { profile: Profile; post?: OwnPost 
             ))}
           </select>
         </FormField>
-        <FormField
-          form={formId}
-          name="author_name"
-          label="작성자 이름"
-          hint="비워 두면 내 닉네임으로 표시됩니다."
-          error={errors.author_name}
-        >
+        <FormField form={formId} name="author_link" label="SNS·틱톡 링크 (선택)" error={errors.author_link}>
           <input
-            {...control("author_name", true)}
-            defaultValue={post?.author_name ?? profile.nickname}
-            maxLength={LIMITS.author}
-            placeholder={profile.nickname}
-            autoComplete="nickname"
+            {...control("author_link")}
+            defaultValue={(post ? post.author_link : profile.sns_link) ?? ""}
+            type="url"
+            maxLength={LIMITS.link}
+            placeholder="https://"
+            autoComplete="off"
           />
         </FormField>
       </div>
-
-      <FormField form={formId} name="author_link" label="SNS·틱톡 링크 (선택)" error={errors.author_link}>
-        <input
-          {...control("author_link")}
-          defaultValue={(post ? post.author_link : profile.sns_link) ?? ""}
-          type="url"
-          maxLength={LIMITS.link}
-          placeholder="https://"
-          autoComplete="off"
-        />
-      </FormField>
 
       <FormField
         form={formId}
@@ -186,13 +164,14 @@ export function WriteForm({ profile, post }: { profile: Profile; post?: OwnPost 
           disabled={sending}
           className="btn btn-solid w-full sm:w-auto sm:px-12"
         >
-          {sending ? "보내는 중" : post ? "고친 글 보내기" : "글 보내기"}
+          {sending ? post ? "저장하는 중" : "올리는 중" : post ? "고친 글 저장" : "글 올리기"}
         </button>
         <p className="mt-6 text-sm text-ash">
-          {post?.status === "approved" &&
-            "고친 글을 보내면 다시 확인을 마칠 때까지 공개 목록에서 내려갑니다. "}
-          보내신 글은 운영자 확인을 거쳐 공개됩니다. 개인 의료·법률 조언, 광고, 타인 비방 글은
-          게시되지 않습니다.
+          작성자는 내 닉네임 ‘{profile.nickname}’으로 표시됩니다.
+          <br />
+          {post?.status === "pending"
+            ? "운영자가 숨긴 글입니다. 고쳐도 운영자가 다시 공개할 때까지 보이지 않습니다."
+            : "올린 글은 바로 공개됩니다. 개인 의료·법률 조언, 광고, 타인 비방 글은 예고 없이 숨기거나 삭제할 수 있습니다."}
         </p>
       </div>
     </form>

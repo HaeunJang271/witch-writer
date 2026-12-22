@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { fail, notConfigured, readJson } from "@/lib/api";
 import { needLogin } from "@/lib/own-posts";
 import { getProfile } from "@/lib/profile";
-import { notifyPending } from "@/lib/push";
+import { notifyAdmin } from "@/lib/push";
 import { isLimited } from "@/lib/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { getUser } from "@/lib/supabase-server";
@@ -34,8 +34,8 @@ export async function POST(request: Request) {
 
   const post = result.value;
   const id = randomUUID();
-  // 사전 승인제: 요청에 어떤 status가 들어와도 항상 승인 대기로 저장한다.
-  const status = "pending";
+  // 바로 공개한다. 요청에 들어온 status는 쓰지 않는다.
+  const status = "approved";
   const { error } = await supabase
     .from("posts")
     .insert({ id, ...post, author_id: user.id, status });
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     console.error("[POST /api/posts]", error.message);
     return fail(500, "글을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
   }
-  notifyPending({
+  notifyAdmin({
     id,
     title: post.title,
     authorName: post.author_name,

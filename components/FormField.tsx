@@ -32,7 +32,7 @@ export function FormField({
           id={`${form}-${name}-note`}
           className={`mt-1.5 text-sm ${error ? "font-medium text-oxblood" : "text-ash"}`}
         >
-          {error ?? hint}
+          {error || hint}
         </p>
       )}
     </div>

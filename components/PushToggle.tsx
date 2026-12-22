@@ -154,7 +154,7 @@ export function PushToggle({ secret }: { secret: string }) {
       const next =
         status === "on" ? await turnOff(secret) : await turnOn(secret, PUBLIC_KEY as string);
       setStatus(next);
-      if (next === "on") setMessage("새 글이 접수되면 이 기기로 알립니다.");
+      if (next === "on") setMessage("새 글이 올라오면 이 기기로 알립니다.");
     });
 
   const test = () =>

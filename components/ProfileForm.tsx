@@ -35,7 +35,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
         setErrors(result.errors ?? {});
         return setMessage(result.error);
       }
-      setMessage("프로필을 저장했습니다. 이미 쓴 글의 작성자 이름은 그대로입니다.");
+      setMessage("프로필을 저장했습니다. 이미 쓴 글과 댓글에도 이 닉네임이 나옵니다.");
     } catch {
       setMessage("서버에 연결하지 못했습니다. 다시 시도해 주세요.");
     } finally {

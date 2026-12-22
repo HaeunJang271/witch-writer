@@ -42,7 +42,7 @@ async function Library({ searchParams }: Pick<Props, "searchParams">) {
     <>
       {saved === "1" && (
         <p role="status" className="mb-10 border-y border-silver py-4 text-center">
-          고친 글을 접수했습니다. 운영자 확인을 거쳐 다시 공개됩니다.
+          고친 글을 저장했습니다. 운영자가 숨긴 글이라 아직 공개되지 않습니다.
         </p>
       )}
       <section aria-labelledby="posts-heading">
