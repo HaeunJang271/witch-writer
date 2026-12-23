@@ -6,6 +6,7 @@ import { AdminError, adminFetch, saveSecret } from "@/lib/admin-client";
 import { formatDate } from "@/lib/format";
 import type { AdminPost, BlockedUser, PostStatus } from "@/lib/types";
 import { AdminBlocks, BlockButton, BlockDialog, type BlockTarget } from "./AdminBlocks";
+import { AdminBoardList } from "./AdminBoardList";
 import { AdminComments } from "./AdminComments";
 import { AdminGate } from "./AdminGate";
 import { ModalCard } from "./Modal";
@@ -28,7 +29,7 @@ export function AdminBoard() {
 
 function Board({ secret }: { secret: string }) {
   const [status, setStatus] = useState<PostStatus>("approved");
-  const [view, setView] = useState<"posts" | "comments" | "blocks">("posts");
+  const [view, setView] = useState<"posts" | "comments" | "blocks" | "boards">("posts");
   const [limit, setLimit] = useState(PAGE);
   const [reload, setReload] = useState(0);
   const [listing, setListing] = useState<Listing | null>(null);
@@ -101,6 +102,25 @@ function Board({ secret }: { secret: string }) {
     }
   }
 
+  async function togglePin(post: AdminPost) {
+    const pinned = !post.pinned_at;
+    setBusy(post.id);
+    setMessage("");
+    try {
+      await adminFetch(secret, { path: "/pins", method: "PATCH", body: { id: post.id, pinned } });
+      setMessage(
+        pinned
+          ? `‘${post.title}’ 글을 ‘${post.category}’ 게시판에 고정했습니다.`
+          : `‘${post.title}’ 글의 고정을 풀었습니다.`,
+      );
+      setReload((n) => n + 1);
+    } catch (cause) {
+      report(cause);
+    } finally {
+      setBusy(null);
+    }
+  }
+
   const setPostStatus = (post: AdminPost, next: PostStatus) =>
     act(post, next === "approved" ? "글을 공개했습니다." : "글을 숨겼습니다.", {
       method: "PATCH",
@@ -125,8 +145,8 @@ function Board({ secret }: { secret: string }) {
   return (
     <>
       <PushToggle secret={secret} />
-      <div className="flex flex-wrap items-center justify-between gap-x-6 border-y border-silver py-1.5">
-        <div role="group" aria-label="관리할 내용" className="flex gap-3 sm:gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 border-y border-silver py-1.5">
+        <div role="group" aria-label="관리할 내용" className="flex gap-2 sm:gap-6">
           {TABS.map(({ status: value, label }) => (
             <button
               key={value}
@@ -171,6 +191,17 @@ function Board({ secret }: { secret: string }) {
           >
             차단
           </button>
+          <button
+            type="button"
+            aria-pressed={view === "boards"}
+            onClick={() => {
+              setView("boards");
+              setMessage("");
+            }}
+            className={tabStyle(view === "boards")}
+          >
+            게시판
+          </button>
         </div>
         <button
           type="button"
@@ -196,6 +227,7 @@ function Board({ secret }: { secret: string }) {
           onSelect={setBlocking}
         />
       )}
+      {view === "boards" && <AdminBoardList secret={secret} />}
       {view === "posts" && (
         <p role="status" className="min-h-14 py-3.5 text-[0.9375rem] text-ash">
           {message || (shown ? "" : "글을 불러오는 중입니다.")}
@@ -238,6 +270,7 @@ function Board({ secret }: { secret: string }) {
                     {post.author_id && blockedIds.has(post.author_id) && (
                       <span className="text-oxblood">차단한 회원</span>
                     )}
+                    {post.pinned_at && <span className="text-oxblood">고정됨</span>}
                     <span>{post.category}</span>
                     <time dateTime={post.created_at}>{formatDate(post.created_at)}</time>
                     {post.image_urls && post.image_urls.length > 0 && (
@@ -258,6 +291,16 @@ function Board({ secret }: { secret: string }) {
                       미리보기
                       <ExternalLink size={14} strokeWidth={1.25} aria-label="새 창에서 열림" />
                     </a>
+                  )}
+                  {status === "approved" && (
+                    <button
+                      type="button"
+                      disabled={busy !== null}
+                      onClick={() => togglePin(post)}
+                      className={`${button} btn-line`}
+                    >
+                      {post.pinned_at ? "고정 해제" : "고정"}
+                    </button>
                   )}
                   <button
                     type="button"

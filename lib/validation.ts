@@ -1,5 +1,5 @@
-import { CATEGORIES, DEFAULT_AUTHOR, LIMITS } from "./constants";
-import type { Profile } from "./types";
+import { ALL_CATEGORY_LABEL, DEFAULT_AUTHOR, LIMITS } from "./constants";
+import type { Board, Profile } from "./types";
 import { imageNameFromUrl, MAX_IMAGES } from "./images";
 
 /** 작성 폼과 POST /api/posts가 함께 쓰는 검증. */
@@ -56,6 +56,7 @@ const LINK_LENGTH = `링크는 ${LIMITS.link}자까지 쓸 수 있습니다.`;
 /** 작성자 이름은 요청 값이 아니라 항상 profile의 닉네임이다. 링크는 보내지 않았을 때만 profile 값을 쓴다. */
 export function validatePost(
   body: Record<string, unknown>,
+  boards: Board[],
   profile?: Profile,
 ): { ok: true; value: PostInput } | { ok: false; errors: FieldErrors } {
   const title = text(body.title).trim();
@@ -70,8 +71,8 @@ export function validatePost(
   else if (title.length > LIMITS.title)
     errors.title = `제목은 ${LIMITS.title}자까지 쓸 수 있습니다.`;
 
-  if (!CATEGORIES.some((c) => c.label === category))
-    errors.category = "카테고리를 골라 주세요.";
+  if (!boards.some((board) => board.label === category))
+    errors.category = "게시판을 골라 주세요.";
 
   if (link && !isHttpUrl(link))
     errors.author_link = LINK_FORMAT;
@@ -117,6 +118,22 @@ export function validateComment(
       ok: false,
       error: `댓글은 ${LIMITS.comment.toLocaleString("ko-KR")}자까지 쓸 수 있습니다.`,
     };
+  return { ok: true, value };
+}
+
+/** 게시판 이름. 관리 화면과 API가 함께 쓴다. */
+export function validateBoardLabel(
+  raw: unknown,
+): { ok: true; value: string } | { ok: false; error: string } {
+  const value = text(raw).replace(/\s+/g, " ").trim();
+  if (!value) return { ok: false, error: "게시판 이름을 적어 주세요." };
+  if (value.length > LIMITS.board)
+    return { ok: false, error: `게시판 이름은 ${LIMITS.board}자까지 쓸 수 있습니다.` };
+  // 조회 조건의 인용부호를 깨는 문자는 받지 않는다.
+  if (/["\\]/.test(value))
+    return { ok: false, error: '게시판 이름에 "와 \\는 쓸 수 없습니다.' };
+  if (value === ALL_CATEGORY_LABEL)
+    return { ok: false, error: `‘${ALL_CATEGORY_LABEL}’는 모든 글을 보는 탭의 이름입니다.` };
   return { ok: true, value };
 }
 

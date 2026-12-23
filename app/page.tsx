@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { FeedControls, feedHref } from "@/components/FeedControls";
 import { TallVine, VineLine } from "@/components/NouveauOrnaments";
@@ -6,6 +7,7 @@ import { Notice } from "@/components/Notice";
 import { PostCard } from "@/components/PostCard";
 import { SITE } from "@/components/SiteHeader";
 import { FEED_GRID, FeedSkeleton } from "@/components/Skeletons";
+import { type BoardList, getBoards } from "@/lib/boards";
 import { type FeedFilter, getFeed, parseFeedFilter } from "@/lib/posts";
 
 export default function Home({ searchParams }: PageProps<"/">) {
@@ -34,20 +36,40 @@ export default function Home({ searchParams }: PageProps<"/">) {
 }
 
 async function Feed({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
-  const filter = parseFeedFilter(await searchParams);
+  const params = await searchParams;
+  await connection(); // try 안에서 부르면 미리 렌더링을 멈추는 신호까지 오류로 잡는다.
+  let list: BoardList;
+  try {
+    list = await getBoards();
+  } catch (error) {
+    console.error("[Feed]", error instanceof Error ? error.message : error);
+    return <LoadFailed href="/" />;
+  }
+  const filter = parseFeedFilter(params, list.boards);
   const { category, q, sort } = filter;
   return (
     <>
-      <FeedControls filter={filter} />
+      <FeedControls filter={filter} boards={list.boards} />
       <Suspense key={JSON.stringify([category, q, sort])} fallback={<FeedSkeleton />}>
-        <PostList filter={filter} />
+        <PostList filter={filter} list={list} />
       </Suspense>
     </>
   );
 }
 
-async function PostList({ filter }: { filter: FeedFilter }) {
-  const feed = await getFeed(filter);
+function LoadFailed({ href }: { href: string }) {
+  return (
+    <Notice title="글을 불러오지 못했습니다">
+      <p>잠시 후 다시 시도해 주세요.</p>
+      <a href={href} className="btn btn-line text-ink">
+        다시 불러오기
+      </a>
+    </Notice>
+  );
+}
+
+async function PostList({ filter, list }: { filter: FeedFilter; list: BoardList }) {
+  const feed = await getFeed(filter, list);
 
   if (feed.status === "unconfigured")
     return (
@@ -59,15 +81,7 @@ async function PostList({ filter }: { filter: FeedFilter }) {
       </Notice>
     );
 
-  if (feed.status === "error")
-    return (
-      <Notice title="글을 불러오지 못했습니다">
-        <p>잠시 후 다시 시도해 주세요.</p>
-        <a href={feedHref(filter)} className="btn btn-line text-ink">
-          다시 불러오기
-        </a>
-      </Notice>
-    );
+  if (feed.status === "error") return <LoadFailed href={feedHref(filter)} />;
 
   const { posts, hasMore } = feed;
 

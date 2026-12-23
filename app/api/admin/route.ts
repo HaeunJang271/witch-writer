@@ -1,5 +1,6 @@
 import { denied, isAdmin } from "@/lib/admin-auth";
 import { fail, notConfigured, readJson } from "@/lib/api";
+import { isMissingColumn } from "@/lib/blocks";
 import { removeUnusedImages } from "@/lib/image-cleanup";
 import { PUBLIC_COLUMNS } from "@/lib/posts";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
@@ -34,14 +35,31 @@ export async function GET(request: Request) {
   if (!isStatus(status)) return fail(400, "status 값이 올바르지 않습니다.");
   const limit = Math.min(Math.max(Number(params.get("limit")) || 50, 1), 900);
 
-  const [list, pending] = await Promise.all([
+  const columns = `${PUBLIC_COLUMNS}, status, edited_at, author_id`;
+  // 고정한 글은 오래되어도 찾아서 풀 수 있게 맨 앞에 둔다.
+  const pinnedFirst = () =>
     supabase
       .from("posts")
-      .select(`${PUBLIC_COLUMNS}, status, edited_at, author_id`)
+      .select(`${columns}, pinned_at`)
+      .eq("status", status)
+      .order("pinned_at", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(0, limit);
+  // stage8.sql을 실행하기 전에도 관리 화면은 열려야 한다.
+  const withoutPins = () =>
+    supabase
+      .from("posts")
+      .select(columns)
       .eq("status", status)
       .order("created_at", { ascending: false })
       .order("id")
-      .range(0, limit),
+      .range(0, limit);
+
+  const [list, pending] = await Promise.all([
+    pinnedFirst().then((result) =>
+      isMissingColumn(result.error?.code) ? withoutPins() : result,
+    ),
     supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "pending"),
   ]);
   const error = list.error ?? pending.error;

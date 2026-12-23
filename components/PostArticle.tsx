@@ -1,21 +1,26 @@
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CATEGORIES } from "@/lib/constants";
 import { formatDate } from "@/lib/format";
 import type { Post } from "@/lib/types";
 import { ArchFrame, DiamondDivider } from "./NouveauOrnaments";
 import { PostImages } from "./PostImages";
 
-/** 공개 상세 페이지의 글 화면. children에는 하단 버튼이 들어간다. */
-export function PostArticle({ post, children }: { post: Post; children?: ReactNode }) {
-  const slug = CATEGORIES.find((c) => c.label === post.category)?.slug;
-
+/** 공개 상세 페이지의 글 화면. boardSlug는 글이 있는 게시판의 주소, children에는 하단 버튼이 들어간다. */
+export function PostArticle({
+  post,
+  boardSlug,
+  children,
+}: {
+  post: Post;
+  boardSlug?: string;
+  children?: ReactNode;
+}) {
   return (
     <article className="mx-auto max-w-3xl pt-6 sm:pt-14">
       <ArchFrame>
         <Link
-          href={slug ? `/?category=${slug}` : "/"}
+          href={boardSlug ? `/?category=${boardSlug}` : "/"}
           className="link-inline text-sm text-oxblood"
         >
           {post.category}

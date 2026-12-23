@@ -4,7 +4,7 @@
 
 ## 시작하기
 
-1. [Supabase](https://supabase.com)에서 프로젝트를 만들고, SQL Editor에서 `supabase/schema.sql`을 한 번 실행합니다. 예전 스키마를 이미 실행했다면 대신 `stage2.sql`, `stage3.sql`, `stage4.sql`, `stage5.sql`, `stage6.sql`, `stage7.sql`을 순서대로 실행합니다 (여러 번 실행해도 안전합니다).
+1. [Supabase](https://supabase.com)에서 프로젝트를 만들고, SQL Editor에서 `supabase/schema.sql`을 한 번 실행합니다. 예전 스키마를 이미 실행했다면 대신 `stage2.sql`, `stage3.sql`, `stage4.sql`, `stage5.sql`, `stage6.sql`, `stage7.sql`, `stage8.sql`을 순서대로 실행합니다 (여러 번 실행해도 안전합니다).
 2. `.env.local.example`을 `.env.local`로 복사하고 값을 채웁니다.
    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`: Supabase 프로젝트 설정의 API 항목
    - `ADMIN_SECRET`: 직접 정하는 긴 임의 문자열 (공백 없이 영문·숫자·기호)
@@ -39,6 +39,16 @@ Supabase 대시보드의 Authentication에서 설정합니다.
 
 댓글도 로그인해야 쓸 수 있고 바로 공개됩니다. 글과 댓글에는 프로필 닉네임이 나오고, 그 글을 쓴 사람의 댓글에는 `글쓴이` 표시가 붙습니다. 작성자는 글 화면에서 자기 댓글을 지우고, 운영자는 `/admin`의 댓글 탭에서 지웁니다.
 
+### 게시판
+
+`/admin`의 `게시판` 탭에서 게시판을 추가하고, 이름과 순서를 바꾸고, 삭제합니다. `세부 추가`를 누르면 그 게시판 안에 세부 게시판이 생깁니다 (한 단계까지). 이름을 바꾸면 이미 쓴 글에도 적용됩니다. 글이 있는 게시판을 지울 때는 글을 옮길 게시판을 고릅니다. 세부 게시판이 있는 게시판은 세부 게시판을 먼저 지워야 합니다.
+
+상위 게시판을 열면 세부 게시판의 글도 함께 나옵니다.
+
+### 글 고정
+
+`/admin`의 `공개 중` 목록에서 `고정`을 누르면 그 글이 있는 게시판의 맨 위에 나옵니다. 게시판마다 3개까지이고, 세부 게시판은 따로 셉니다. 전체 목록, 검색 결과, 상위 게시판에서는 맨 위로 올라가지 않습니다. 글을 숨기거나 다른 게시판으로 옮기면 고정이 풀립니다.
+
 ### 회원 차단
 
 `/admin`의 글이나 댓글 옆 `차단`을 누르면 그 회원은 글과 댓글을 쓰거나 고칠 수 없고, 이미지와 프로필도 바꿀 수 없습니다. 이미 올린 글과 댓글은 그대로 남으니 필요하면 따로 숨기거나 삭제합니다. 차단된 회원도 로그인해서 자기 글과 댓글을 지울 수는 있습니다. `차단` 탭에서 목록을 보고 해제합니다. 계정 단위라서 다른 이메일로 새로 가입하는 것까지 막지는 못합니다.
@@ -60,5 +70,10 @@ Supabase 대시보드의 Authentication에서 설정합니다.
 | `DELETE /api/admin` `{ "id": "..." }` | 글과 첨부 이미지, 댓글 삭제 |
 | `GET /api/admin/comments` | 최근 댓글 |
 | `DELETE /api/admin/comments` `{ "id": "..." }` | 댓글 삭제 |
+| `PATCH /api/admin/pins` `{ "id": "...", "pinned": true }` | 글 고정 (`false`면 해제) |
+| `GET /api/admin/boards` | 게시판 목록과 글 수 |
+| `POST /api/admin/boards` `{ "label": "...", "parent_id": "..." }` | 게시판 추가 (`parent_id`를 빼면 상위 게시판) |
+| `PATCH /api/admin/boards` `{ "id": "...", "label": "..." }` | 이름 변경 (`"move": "up"` 또는 `"down"`이면 순서 변경) |
+| `DELETE /api/admin/boards` `{ "id": "...", "move_to": "..." }` | 게시판 삭제. 글은 `move_to` 게시판으로 옮김 |
 | `GET /api/admin/users` | 차단한 회원 목록 |
 | `PATCH /api/admin/users` `{ "id": "...", "blocked": true }` | 회원 차단 (`false`면 해제) |

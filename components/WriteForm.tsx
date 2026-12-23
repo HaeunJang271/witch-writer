@@ -1,8 +1,9 @@
 "use client";
 
 import { type FormEvent, useId, useState } from "react";
-import { CATEGORIES, LIMITS } from "@/lib/constants";
-import type { OwnPost, Profile } from "@/lib/types";
+import { boardPath } from "@/lib/board-path";
+import { LIMITS } from "@/lib/constants";
+import type { Board, OwnPost, Profile } from "@/lib/types";
 import { type FieldErrors, type PostField, validatePost } from "@/lib/validation";
 import { fieldProps, focusFirstError, FormField } from "./FormField";
 import { ImagePicker, type PickedImage } from "./ImagePicker";
@@ -21,7 +22,15 @@ async function uploadImage(blob?: Blob): Promise<string> {
 }
 
 /** 새 글 작성. post를 주면 그 글을 고친다. */
-export function WriteForm({ profile, post }: { profile: Profile; post?: OwnPost }) {
+export function WriteForm({
+  profile,
+  boards,
+  post,
+}: {
+  profile: Profile;
+  boards: Board[];
+  post?: OwnPost;
+}) {
   const formId = useId();
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState("");
@@ -41,7 +50,7 @@ export function WriteForm({ profile, post }: { profile: Profile; post?: OwnPost 
     const body = Object.fromEntries(new FormData(form));
     setMessage("");
 
-    const checked = validatePost(body);
+    const checked = validatePost(body, boards);
     if (!checked.ok) return showErrors(form, checked.errors);
 
     setErrors({});
@@ -98,14 +107,14 @@ export function WriteForm({ profile, post }: { profile: Profile; post?: OwnPost 
       </FormField>
 
       <div className="grid gap-7 sm:grid-cols-2">
-        <FormField form={formId} name="category" label="카테고리" error={errors.category}>
+        <FormField form={formId} name="category" label="게시판" error={errors.category}>
           <select {...control("category")} defaultValue={post?.category ?? ""}>
             <option value="" disabled>
               골라 주세요
             </option>
-            {CATEGORIES.map(({ slug, label }) => (
-              <option key={slug} value={label}>
-                {label}
+            {boards.map((board) => (
+              <option key={board.id} value={board.label}>
+                {boardPath(board, boards)}
               </option>
             ))}
           </select>

@@ -5,6 +5,7 @@ import { BlockedNotice } from "@/components/BlockedNotice";
 import { VineLine } from "@/components/NouveauOrnaments";
 import { WriteForm } from "@/components/WriteForm";
 import { isBlocked } from "@/lib/blocks";
+import { getBoards } from "@/lib/boards";
 import { getProfile } from "@/lib/profile";
 import { getUser } from "@/lib/supabase-server";
 
@@ -28,5 +29,6 @@ async function Write() {
   const user = await getUser();
   if (!user) redirect("/login?next=/write");
   if (await isBlocked(user.id)) return <BlockedNotice />;
-  return <WriteForm profile={await getProfile(user)} />;
+  const [profile, { boards }] = await Promise.all([getProfile(user), getBoards()]);
+  return <WriteForm profile={profile} boards={boards} />;
 }

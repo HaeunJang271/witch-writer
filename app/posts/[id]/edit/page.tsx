@@ -5,6 +5,7 @@ import { BlockedNotice } from "@/components/BlockedNotice";
 import { VineLine } from "@/components/NouveauOrnaments";
 import { WriteForm } from "@/components/WriteForm";
 import { isBlocked } from "@/lib/blocks";
+import { getBoards } from "@/lib/boards";
 import { getOwnPost } from "@/lib/own-posts";
 import { getProfile } from "@/lib/profile";
 import { getUser } from "@/lib/supabase-server";
@@ -37,5 +38,6 @@ async function Edit({ params }: Pick<Props, "params">) {
   const post = await getOwnPost(user.id, id);
   if (!post) notFound();
   if (await isBlocked(user.id)) return <BlockedNotice />;
-  return <WriteForm key={post.id} profile={await getProfile(user)} post={post} />;
+  const [profile, { boards }] = await Promise.all([getProfile(user), getBoards()]);
+  return <WriteForm key={post.id} profile={profile} boards={boards} post={post} />;
 }

@@ -1,4 +1,4 @@
-import { Heart } from "lucide-react";
+import { Heart, Pin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { excerpt, formatDate } from "@/lib/format";
@@ -33,7 +33,15 @@ export function PostCard({ post, lead = false }: { post: Post; lead?: boolean })
         )}
         <div className="flex min-w-0 flex-1 flex-col">
           <p className="flex justify-between gap-4 text-[0.8125rem] text-ash">
-            <span className="text-oxblood">{post.category}</span>
+            <span className="flex min-w-0 flex-wrap items-center gap-x-3 text-oxblood">
+              {post.pinned && (
+                <span className="flex items-center gap-1">
+                  <Pin size={13} strokeWidth={1.25} aria-hidden="true" />
+                  고정
+                </span>
+              )}
+              {post.category}
+            </span>
             <time className="shrink-0" dateTime={post.created_at}>{formatDate(post.created_at)}</time>
           </p>
           <h2

@@ -16,12 +16,13 @@
 
 - `components/SiteHeader.tsx`: 사이트 이름·영문 부제·소개 문구 상수 `SITE`
 - `components/NouveauOrnaments.tsx`: 모든 SVG 장식 (초승달, 덩굴, 카드 아치, 제목 아치, 마름모 구분선)
-- `lib/constants.ts`: 카테고리, 글자 수 제한, 페이지 크기
+- `lib/constants.ts`: 기본 게시판, 글자 수 제한, 페이지 크기
 - `lib/validation.ts`: 작성 폼과 API가 함께 쓰는 검증
 - `lib/posts.ts`: 공개 글 조회. 응답에 내보내도 되는 컬럼 목록 `PUBLIC_COLUMNS`
 - `lib/images.ts` / `lib/prepare-image.ts` / `lib/image-cleanup.ts`: 이미지 규칙 / 브라우저에서 줄이기 / Storage 정리
 - `lib/comments.ts`, `components/Comment*.tsx`, `app/api/posts/[id]/comments`, `app/api/comments/[id]`: 댓글. 관리자용은 `components/AdminComments.tsx`, `app/api/admin/comments`
 - `lib/blocks.ts`, `components/AdminBlocks.tsx`, `components/BlockedNotice.tsx`, `app/api/admin/users`: 회원 차단
+- `lib/boards.ts`, `components/AdminBoardList.tsx`, `app/api/admin/boards`: 게시판. `app/api/admin/pins`: 글 고정
 - `components/PostArticle.tsx`: 공개 상세 페이지의 글 화면
 - `proxy.ts`: 세션 쿠키 갱신, 비로그인 접근을 `/login`으로 보내기
 - `lib/supabase-server.ts`: 요청한 사람의 세션 클라이언트와 `getUser()`. `lib/supabase-browser.ts`: 로그인·가입·로그아웃 전용
@@ -35,7 +36,7 @@
 - `app/manifest.ts`, `public/admin.webmanifest`, `public/icon-*.png`: PWA 설정과 아이콘
 - `components/Modal.tsx`: 모든 모달의 바탕
 - `lib/admin-client.ts`, `components/Admin*.tsx`: `/admin` 화면
-- `supabase/schema.sql`: 새 프로젝트용 전체 스키마. `stage2.sql`~`stage7.sql`: 이미 운영 중인 DB용 변경분. DB를 바꿀 때는 `stage8.sql`처럼 새 파일을 더하고 `schema.sql`에도 반영한다.
+- `supabase/schema.sql`: 새 프로젝트용 전체 스키마. `stage2.sql`~`stage8.sql`: 이미 운영 중인 DB용 변경분. DB를 바꿀 때는 `stage9.sql`처럼 새 파일을 더하고 `schema.sql`에도 반영한다.
 - `lib/secrets.ts`: 비밀값 비교
 - `lib/supabase.ts` (anon) / `lib/supabase-admin.ts` (service_role, 서버 전용. `getUser()`로 확인한 사용자 id로만 내 글을 조회한다)
 
@@ -74,6 +75,8 @@
 - **넓은 화면의 본문 글자**: `text-[15px] leading-8`은 모바일에만 쓰고 `sm`부터는 기존 17px을 유지한다.
 - **댓글**: 로그인한 회원만 쓰고 바로 공개된다. 이름은 닉네임이고, 그 글을 쓴 사람의 댓글에는 "글쓴이" 표시를 붙인다. `author_id`는 내보내지 않는다. `comments`는 공개 역할의 권한이 전혀 없고 서버만 읽고 쓴다. 불러오지 못해도 글은 보인다.
 - **회원 차단**: 운영자가 `/admin`에서 한다. `profiles.blocked_at`에 시각을 적고, 회원이 쓰는 API(글·댓글·이미지·프로필 수정)가 `refuseBlocked()`로 막는다. 새 쓰기 API를 만들면 여기에도 넣는다. 로그인과 자기 글·댓글 삭제는 막지 않고, 이미 올린 글도 자동으로 숨기지 않는다. 컬럼이 없는 DB(`stage7.sql` 실행 전)에서는 아무도 차단되지 않은 것으로 본다. `author_id`는 관리 API에서만 내보낸다.
+- **게시판**: `boards` 테이블에 있고 운영자가 `/admin`에서 고친다. `posts.category`는 게시판 이름을 그대로 담고 `boards.label`을 참조한다. 이름을 바꾸면 외래 키가 글도 함께 고친다. `slug`는 주소용이라 바뀌지 않는다. 세부 게시판은 한 단계까지이고 "자유"만이 아니라 모든 게시판에 넣을 수 있다. 상위 게시판에는 세부 게시판 글도 나온다. `boards`가 없는 DB(`stage8.sql` 실행 전)에서는 `DEFAULT_BOARDS`를 쓰고 고정은 없다.
+- **글 고정**: `posts.pinned_at`. 게시판(세부 게시판은 따로)마다 3개까지이고 DB 함수 `pin_post`가 센다. 그 게시판을 볼 때만 맨 위에 나온다. 숨기거나 다른 게시판으로 옮기면 트리거가 푼다.
 - **태그 검색**: 제목·본문은 부분 일치, 태그는 정확히 일치.
 
 ## 주의
@@ -543,3 +546,9 @@ CREATE POLICY "Authors can read own posts"
 # 9단계 요구사항 원문 (유저 차단)
 
 "유저 차단 기능 만들어 줘 새 글 알림 기능은 유지하고"
+
+---
+
+# 10단계 요구사항 원문 (게시판 관리 + 글 고정)
+
+"어드민만 게시판 종류 수정 기능 있었으면 좋겠고 자유 게시판 안에 세부 게시판들 넣을 수 있게. 어드민만 글 고정 기능(한 게시판당 최대 3개)"

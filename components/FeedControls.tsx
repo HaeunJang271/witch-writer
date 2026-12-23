@@ -2,8 +2,9 @@ import { Search, X } from "lucide-react";
 import Form from "next/form";
 import Link from "next/link";
 import { CategoryStrip } from "./CategoryStrip";
-import { ALL_CATEGORY_LABEL, CATEGORIES, LIMITS } from "@/lib/constants";
+import { ALL_CATEGORY_LABEL, LIMITS } from "@/lib/constants";
 import type { FeedFilter } from "@/lib/posts";
+import type { Board } from "@/lib/types";
 
 export function feedHref(filter: FeedFilter, change: Partial<FeedFilter> = {}) {
   // 조건을 바꾸면 처음부터 다시 보여 준다.
@@ -22,33 +23,61 @@ const SORTS = [
   { key: "likes", label: "공감순" },
 ] as const;
 
-export function FeedControls({ filter }: { filter: FeedFilter }) {
-  const tabs = [{ slug: null, label: ALL_CATEGORY_LABEL }, ...CATEGORIES];
+type Tab = { slug: string | null; label: string };
+
+/** 게시판 탭 한 줄. active는 고른 탭의 slug다. */
+function Tabs({ label, tabs, active, filter }: { label: string; tabs: Tab[]; active: string | null; filter: FeedFilter }) {
+  return (
+    <nav aria-label={label} className="border-b border-silver py-1.5 first:border-t">
+      <CategoryStrip active={active}>
+        {tabs.map((tab) => (
+          <li key={tab.slug} className="shrink-0">
+            <Link
+              href={feedHref(filter, { category: tab.slug })}
+              scroll={false}
+              // 세부 게시판을 보는 동안 위 줄의 탭은 지금 화면이 아니라 상위 게시판이다.
+              aria-current={
+                tab.slug !== active ? undefined : tab.slug === filter.category ? "page" : "true"
+              }
+              className={`flex min-h-11 min-w-11 items-center justify-center text-[0.9375rem] transition-colors ${
+                tab.slug === active
+                  ? "text-oxblood underline decoration-brass underline-offset-8"
+                  : "text-ash hover:text-ink"
+              }`}
+            >
+              {tab.label}
+            </Link>
+          </li>
+        ))}
+      </CategoryStrip>
+    </nav>
+  );
+}
+
+export function FeedControls({ filter, boards }: { filter: FeedFilter; boards: Board[] }) {
+  const selected = boards.find((board) => board.slug === filter.category);
+  const top = boards.find((board) => board.id === selected?.parent_id) ?? selected;
+  const children = top ? boards.filter((board) => board.parent_id === top.id) : [];
   return (
     <div className="mb-6 sm:mb-10">
-      <nav aria-label="카테고리" className="border-y border-silver py-1.5">
-        <CategoryStrip active={filter.category}>
-          {tabs.map(({ slug, label }) => {
-            const active = filter.category === slug;
-            return (
-              <li key={label} className="shrink-0">
-                <Link
-                  href={feedHref(filter, { category: slug })}
-                  scroll={false}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex min-h-11 min-w-11 items-center justify-center text-[0.9375rem] transition-colors ${
-                    active
-                      ? "text-oxblood underline decoration-brass underline-offset-8"
-                      : "text-ash hover:text-ink"
-                  }`}
-                >
-                  {label}
-                </Link>
-              </li>
-            );
-          })}
-        </CategoryStrip>
-      </nav>
+      <Tabs
+        label="게시판"
+        tabs={[
+          { slug: null, label: ALL_CATEGORY_LABEL },
+          ...boards.filter((board) => !board.parent_id),
+        ]}
+        active={top?.slug ?? null}
+        filter={filter}
+      />
+      {top && children.length > 0 && (
+        <Tabs
+          key={top.id}
+          label={`${top.label} 세부 게시판`}
+          tabs={[{ slug: top.slug, label: `${top.label} ${ALL_CATEGORY_LABEL}` }, ...children]}
+          active={filter.category}
+          filter={filter}
+        />
+      )}
 
       <div className="mt-4 flex flex-col gap-2 sm:mt-6 sm:gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Form action="/" scroll={false} role="search" className="relative w-full sm:max-w-sm">
