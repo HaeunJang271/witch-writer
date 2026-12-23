@@ -2,7 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { FeedControls, feedHref } from "@/components/FeedControls";
-import { TallVine, VineLine } from "@/components/NouveauOrnaments";
+import { SideVine, VineLine } from "@/components/NouveauOrnaments";
 import { Notice } from "@/components/Notice";
 import { PostCard } from "@/components/PostCard";
 import { SITE } from "@/components/SiteHeader";
@@ -12,26 +12,24 @@ import { type FeedFilter, getFeed, parseFeedFilter } from "@/lib/posts";
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
-    <>
-      <section className="flex items-center justify-center gap-10 py-9 sm:py-14 lg:gap-20">
-        <TallVine className="hidden md:block" />
-        <div className="flex flex-col items-center text-center">
-          <VineLine className="mb-5 md:hidden" />
-          {/* 모바일 메뉴 바에는 짧은 이름만 있어서 여기서 전체 이름을 보여 준다. */}
-          <p className="mb-3 font-title text-[1.75rem] leading-tight tracking-wide md:hidden">
-            {SITE.name}
-          </p>
-          <h1 className="max-w-[17em] font-title leading-relaxed max-md:text-ash md:text-[2rem]">
-            {SITE.intro}
-          </h1>
-        </div>
-        <TallVine flip className="hidden md:block" />
+    <div className="relative">
+      <SideVine />
+      <SideVine flip />
+      <section className="flex flex-col items-center py-9 text-center sm:py-14">
+        <VineLine className="mb-5 md:hidden" />
+        {/* 모바일 메뉴 바에는 짧은 이름만 있어서 여기서 전체 이름을 보여 준다. */}
+        <p className="mb-3 font-title text-[1.75rem] leading-tight tracking-wide md:hidden">
+          {SITE.name}
+        </p>
+        <h1 className="max-w-[17em] font-title leading-relaxed max-md:text-ash md:text-[2rem]">
+          {SITE.intro}
+        </h1>
       </section>
 
       <Suspense fallback={<FeedSkeleton />}>
         <Feed searchParams={searchParams} />
       </Suspense>
-    </>
+    </div>
   );
 }
 

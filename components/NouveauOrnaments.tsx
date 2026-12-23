@@ -68,32 +68,23 @@ export function CardArch({ className = "" }: { className?: string }) {
   );
 }
 
-/** 소개 영역 양옆에 서는 키 큰 덩굴 (왼쪽 기준, flip이면 오른쪽) */
-export function TallVine({ className = "", flip }: { className?: string; flip?: boolean }) {
+/** 첫 화면 바깥 여백에 서는 덩굴. 부모는 본문 폭의 relative 요소여야 한다. (왼쪽 기준, flip이면 오른쪽) */
+export function SideVine({ flip }: { flip?: boolean }) {
+  // 여백이 좁으면 max-w-full로 줄어든다. 감싸는 div에 z-index를 주면 곱하기 합성이 끊긴다.
   return (
-    <Ornament
-      viewBox="0 0 120 240"
-      width={120}
-      height={240}
-      className={`${flip ? "-scale-x-100" : ""} ${className}`}
+    <div
+      className={`pointer-events-none absolute inset-y-0 hidden w-[calc(50vw-34rem)] px-4 select-none xl:block ${flip ? "left-full" : "right-full"}`}
     >
-      {/* 줄기 */}
-      <path d="M14 239C14 190 52 176 48 132C45 98 12 92 16 54C19 24 48 8 76 14C98 19 102 46 84 50C71 53 66 38 76 35" />
-      <path d="M20 239C21 196 58 178 54 131C51 97 19 90 22 55C25 30 48 15 73 19" />
-      {/* 갈라진 가지 */}
-      <path d="M46 160C62 146 86 150 92 166C97 180 80 188 76 177C74 170 82 168 83 173" />
-      <path d="M30 86C44 80 58 84 66 76" />
-      {/* 잎 */}
-      <path d="M44 170C28 168 14 156 10 138C28 140 42 152 44 170Z" />
-      <path d="M44 170C36 158 26 148 10 138" />
-      <path d="M52 116C64 104 82 102 98 108C86 120 68 124 52 116Z" />
-      <path d="M52 116C68 113 84 110 98 108" />
-      <path d="M17 50C8 40 5 26 9 12C20 20 24 36 17 50Z" />
-      {/* 봉오리 */}
-      <path d="M66 76C66 66 73 59 84 58C85 69 78 77 66 76Z" />
-      <path d="M66 76C71 69 77 63 84 58M72 66L80 71" />
-      <path d="M30 212C42 208 56 212 64 222C50 228 36 224 30 212Z" />
-    </Ornament>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/ornaments/vine.png"
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        draggable={false}
+        className={`sticky top-[calc(50dvh-13rem)] mx-auto w-28 max-w-full opacity-75 mix-blend-multiply lg:w-32 ${flip ? "scale-x-[-1]" : ""}`}
+      />
+    </div>
   );
 }
 
