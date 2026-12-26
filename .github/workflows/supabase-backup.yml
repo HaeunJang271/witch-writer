@@ -1,0 +1,77 @@
+name: Supabase Backup
+
+on:
+  schedule:
+    - cron: '0 * * * *' # 매일 1시간마다
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Dump Supabase DB
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          mkdir -p backups
+          pg_dump "$SUPABASE_DB_URL" --no-owner --no-privileges | gzip -n > backups/db_latest.sql.gz
+
+      - name: Backup Storage Bucket
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BUCKET: ${{ secrets.SUPABASE_BUCKET }}
+        run: |
+          python3 - <<'EOF'
+          import os, urllib.request, json, pathlib
+
+          url = os.environ["SUPABASE_URL"].rstrip("/")
+          key = os.environ["SERVICE_KEY"]
+          bucket = os.environ["BUCKET"]
+          out = pathlib.Path("backups/storage") / bucket
+          out.mkdir(parents=True, exist_ok=True)
+          headers = {"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+
+          def list_dir(prefix=""):
+              req = urllib.request.Request(
+                  f"{url}/storage/v1/object/list/{bucket}",
+                  data=json.dumps({"prefix": prefix, "limit": 1000}).encode(),
+                  headers=headers, method="POST"
+              )
+              with urllib.request.urlopen(req) as r:
+                  return json.loads(r.read())
+
+          def walk(prefix=""):
+              for item in list_dir(prefix):
+                  name = item["name"]
+                  path = f"{prefix}/{name}".lstrip("/")
+                  if item.get("id") is None:
+                      walk(path)
+                  else:
+                      target = out / path
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      dreq = urllib.request.Request(
+                          f"{url}/storage/v1/object/{bucket}/{path}",
+                          headers={"apikey": key, "Authorization": f"Bearer {key}"}
+                      )
+                      with urllib.request.urlopen(dreq) as dr:
+                          target.write_bytes(dr.read())
+                      print("saved", path)
+
+          walk()
+          EOF
+
+      - name: Commit backup
+        run: |
+          git config user.name "backup-bot"
+          git config user.email "backup-bot@users.noreply.github.com"
+          git add backups
+          git diff --cached --quiet || (git commit -m "chore: backup $(date -u +%Y-%m-%d_%H:%M)" && git push)
